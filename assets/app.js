@@ -481,10 +481,6 @@
   }
   function runSplash() {
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var seen = false;
-    try { seen = sessionStorage.getItem("am-splash") === "1"; } catch (e) {}
-    if (seen) return;
-    try { sessionStorage.setItem("am-splash", "1"); } catch (e) {}
 
     var PIXEL = buildPixelGrid();
     var el = document.createElement("div");
