@@ -237,7 +237,7 @@ body.splash-on{overflow:hidden}
 .splash-grid{display:grid;gap:4px;width:min(82vw,430px);aspect-ratio:3/1}
 .splash-grid .blank{visibility:hidden}
 .splash-grid .cube{background:var(--ink);border-radius:3px;opacity:0;
-  animation:cube-in .5s cubic-bezier(.2,.8,.2,1) forwards}
+  animation:cube-in .6s cubic-bezier(.2,.8,.2,1) forwards}
 .splash.static .cube{opacity:1;animation:none}
 @keyframes cube-in{
   from{opacity:0;transform:translate(var(--dx,0),var(--dy,0)) scale(.4)}

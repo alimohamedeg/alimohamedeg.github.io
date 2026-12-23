@@ -503,7 +503,7 @@
           var dy = (Math.random() * 2 - 1) * 90;
           cell.style.setProperty("--dx", dx.toFixed(0) + "px");
           cell.style.setProperty("--dy", dy.toFixed(0) + "px");
-          cell.style.animationDelay = (Math.random() * 260).toFixed(0) + "ms";
+          cell.style.animationDelay = (c * 42 + r * 12).toFixed(0) + "ms";
           cells.push(cell);
         } else {
           cell.className = "blank";
@@ -523,7 +523,7 @@
       document.body.classList.remove("splash-on");
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
     }
-    setTimeout(done, reduced ? 300 : 1500);
+    setTimeout(done, reduced ? 400 : 2300);
     el.addEventListener("click", done);
     document.addEventListener("keydown", done, { once: true });
     document.addEventListener("touchstart", done, { once: true, passive: true });

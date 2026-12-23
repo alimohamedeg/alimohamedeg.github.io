@@ -80,6 +80,8 @@
         '<div class="panel">' +
           "<h2>المستخدمين</h2>" +
           '<p class="stat" id="usersCount">—</p>' +
+          '<label class="field"><span>دوّر برقم الموبايل أو الاسم</span>' +
+            '<input class="input" id="userSearch" type="search" placeholder="01xxxxxxxxx"></label>' +
           '<p class="empty-note" id="usersNote" style="margin-bottom:10px">بيتحمّل…</p>' +
           '<div id="usersList"></div>' +
         "</div>" +
@@ -204,7 +206,9 @@
         if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? " حساب" : " حساب");
         note.textContent = rows.length ? "كل اللي سجلوا في الموقع" : "لسه مفيش حسابات.";
         if (!rows.length) return;
-        box.innerHTML = '<div class="admin-list">' + rows.map(function (u) {
+        var renderRows = function (list) {
+          if (!list.length) { box.innerHTML = '<p class="empty-note">مفيش حد بالرقم ده.</p>'; return; }
+          box.innerHTML = '<div class="admin-list">' + list.map(function (u) {
           var pretty = prettyPhone(u.phone);
           var when = prettyDate(u.created_at);
           return '<a class="admin-item link" href="#/admin/u/' + esc(u.id) + '">' +
@@ -212,7 +216,20 @@
             '<span class="badge">' + (u.opens || 0) + " فتح</span>" +
             (S.session && S.session.user && u.id === S.session.user.id ? '<span class="badge">إنت</span>' : "") +
             '<span class="chev">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' + "</span></a>";
-        }).join("") + "</div>";
+          }).join("") + "</div>";
+        };
+        renderRows(rows);
+        var search = document.getElementById("userSearch");
+        if (search) search.addEventListener("input", function () {
+          var q = search.value.replace(/[^\d]/g, "");
+          var t = search.value.trim();
+          var list = rows.filter(function (u) {
+            if (q.length >= 3) return String(u.phone || "").indexOf(q) >= 0;
+            if (!t) return true;
+            return String(u.name || "").indexOf(t) >= 0;
+          });
+          renderRows(list);
+        });
       }).catch(function () {
         note.textContent = "مش قادر أجيب قائمة المستخدمين دلوقتي.";
       });
@@ -273,6 +290,10 @@
               '<p class="msg" id="pwMsg"></p>' +
               '<button class="btn" id="resetPw">إعادة تعيين كلمة السر</button>' +
               '<div id="pwBox"></div></div>') +
+          (isSelf ? "" :
+            '<div class="panel"><h2>حذف الحساب</h2>' +
+              '<p class="empty-note" style="margin-bottom:12px">بيمسح الحساب وكل حاجة ليه. مش بيرجع.</p>' +
+              '<button class="btn ghost" id="delUser" style="color:#C0322F">احذف الحساب</button></div>') +
           '<div class="panel"><h2>اللي فتحه</h2>' +
             (opens.length
               ? '<div class="admin-list">' + opens.map(function (o) {
@@ -282,6 +303,22 @@
           "</div>" +
         "</div>";
       document.title = (u.name || "مستخدم") + " — لوحة التحكم";
+
+      var del = document.getElementById("delUser");
+      if (del) del.addEventListener("click", function () {
+        if (!confirm("تحذف حساب " + (u.name || prettyPhone(u.phone)) + "؟")) return;
+        del.disabled = true;
+        del.textContent = "بيتحذف…";
+        S.db.rpc("admin_delete_user", { target: id }).then(function (r) {
+          if (r.error) throw r.error;
+          toast("الحساب اتحذف");
+          location.hash = "#/admin";
+        }).catch(function () {
+          del.disabled = false;
+          del.textContent = "احذف الحساب";
+          toast("الحذف فشل");
+        });
+      });
 
       var btn = document.getElementById("resetPw");
       if (btn) btn.addEventListener("click", function () {
