@@ -161,7 +161,7 @@
       '<a href="#/">الرئيسية</a>' +
       '<div class="lbl">المواد</div>' + links +
       '<div class="lbl">التواصل</div>' +
-      '<a href="#" id="drawerSupport"><span>الدعم</span><span class="dot" style="background:var(--c3)"></span></a>';
+      '<a href="#" id="drawerSupport"><span>الدعم</span></a>';
     var ds = document.getElementById("drawerSupport");
     if (ds) ds.addEventListener("click", function (e) { e.preventDefault(); closeDrawer(); supportTap(); });
   }
