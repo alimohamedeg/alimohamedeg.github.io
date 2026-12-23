@@ -85,7 +85,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);
   overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
 .card::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:6px;background:var(--ac)}
-.card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--line)}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--ac) 13%,transparent),transparent 62%)}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--ac) 34%,var(--line))}
 .card:active{transform:scale(.994)}
 .card .num{font-family:var(--display);font-size:34px;font-weight:500;color:var(--ac);
   line-height:1;letter-spacing:.02em;opacity:.85}
@@ -100,7 +102,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .row{display:flex;align-items:center;gap:12px;padding:15px 16px;border-radius:var(--r-sm);
   background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);
   transition:transform .16s ease,border-color .16s ease}
-.row:hover{transform:translateY(-1px);border-color:var(--line)}
+.row:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--ac) 40%,var(--line))}
 .row .dot{width:10px;height:10px;border-radius:50%;background:var(--ac);flex:0 0 auto}
 .row .t{font-size:16px;font-weight:600;flex:1 1 auto}
 .row .n{font-size:12.5px;color:var(--muted);flex:0 0 auto}
@@ -125,8 +127,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* slots */
 .slots{display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
-.slot{border:1.5px dashed var(--line);border-radius:var(--r-sm);
-  padding:16px 17px;background:var(--surface);
+.slot{border:1.5px dashed color-mix(in srgb,var(--ac) 30%,var(--line));border-radius:var(--r-sm);
+  padding:16px 17px;background:color-mix(in srgb,var(--ac) 4%,var(--surface));
   display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
 .slot .t{font-size:15.5px;font-weight:600;line-height:1.5}
 .slot .n{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.6}
