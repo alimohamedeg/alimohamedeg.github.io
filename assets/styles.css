@@ -338,3 +338,8 @@ body.splash-on{overflow:hidden}
 .fac-note{font-size:12.5px;color:var(--muted);margin:-8px 0 10px}
 
 .card.uni .uni-note{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+
+/* checkbox row (admin: preparatory first year) */
+.field .chkrow{display:flex;align-items:center;gap:9px;margin-bottom:0}
+.field .chkrow input[type=checkbox]{width:20px;height:20px;accent-color:var(--c3);margin:0;flex:0 0 auto}
+.field .chkrow em{font-style:normal;font-size:14px;color:var(--ink)}

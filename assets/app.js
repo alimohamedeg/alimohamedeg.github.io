@@ -92,20 +92,30 @@
     document.title = u.name + " — " + SITE_NAME;
   }
 
-  /* ---------- faculty: four years ---------- */
+  /* ---------- faculty: its own years (year count is per faculty) ---------- */
   function renderFaculty(f) {
     var u = uniOf(f);
-    var cards = [1, 2, 3, 4].map(function (n, i) {
-      var cnt = subjectsOf(f.id, n).length;
-      return (
-        '<a class="card" href="#/f/' + esc(f.id) + "/y/" + n + '" style="--ac:' + accentFor(i) + ';--act:var(--c' + ((i % 5) + 1) + '-text)">' +
-          '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
-          '<div class="num">' + numLabel(n) + "</div>" +
-          '<div class="name">' + esc(YEAR_NAMES[n]) + "</div>" +
-          '<div class="meta"><span class="ready">' + (cnt ? cnt + " مادة" : "لسه فاضي") + "</span> · ترمين</div>" +
-        "</a>"
-      );
-    }).join("");
+    var count = facYears(f);
+    var cards = "";
+    var body;
+    if (count > 0) {
+      var list = [];
+      for (var n = 1; n <= count; n++) list.push(n);
+      cards = list.map(function (n, i) {
+        var cnt = subjectsOf(f.id, n).length;
+        return (
+          '<a class="card" href="#/f/' + esc(f.id) + "/y/" + n + '" style="--ac:' + accentFor(i) + ';--act:var(--c' + ((i % 5) + 1) + '-text)">' +
+            '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
+            '<div class="num">' + numLabel(n) + "</div>" +
+            '<div class="name">' + esc(yearLabel(f, n)) + "</div>" +
+            '<div class="meta"><span class="ready">' + (cnt ? cnt + " مادة" : "لسه فاضي") + "</span> · ترمين</div>" +
+          "</a>"
+        );
+      }).join("");
+      body = '<section class="cards">' + cards + "</section>";
+    } else {
+      body = '<p class="empty-note" style="margin-top:0">الكلية دي دراسات عليا — مفيش فيها سنوات بكالوريوس.</p>';
+    }
 
     app.innerHTML =
       '<div class="wrap">' +
@@ -115,7 +125,7 @@
           "<h1>" + esc(f.name) + "</h1>" +
           (f.note ? '<p class="fac-note">' + esc(f.note) + "</p>" : "") +
         "</header>" +
-        '<section class="cards">' + cards + "</section>" +
+        body +
         footerLine(f.name, u ? u.name : SOURCE_NOTE) +
       "</div>";
     document.title = f.name + " — " + SITE_NAME;
@@ -143,12 +153,12 @@
         '<a class="back" href="#/f/' + esc(f.id) + '">' + ICON.arrow + esc(f.name) + "</a>" +
         '<header class="subj-head">' +
           '<span class="kicker" style="--ac:' + accentFor(0) + '"><span class="dot"></span>' + esc(f.name) + "</span>" +
-          "<h1>" + esc(YEAR_NAMES[year]) + "</h1>" +
+          "<h1>" + esc(yearLabel(f, year)) + "</h1>" +
         "</header>" +
         '<section class="cards">' + cards + "</section>" +
-        footerLine(YEAR_NAMES[year], u ? u.name : SOURCE_NOTE) +
+        footerLine(yearLabel(f, year), u ? u.name : SOURCE_NOTE) +
       "</div>";
-    document.title = YEAR_NAMES[year] + " · " + f.name + " — " + SITE_NAME;
+    document.title = yearLabel(f, year) + " · " + f.name + " — " + SITE_NAME;
   }
 
   /* ---------- term: subjects, grouped by track ---------- */
@@ -184,7 +194,7 @@
 
     app.innerHTML =
       '<div class="wrap">' +
-        '<a class="back" href="#/f/' + esc(f.id) + "/y/" + year + '">' + ICON.arrow + esc(YEAR_NAMES[year]) + "</a>" +
+        '<a class="back" href="#/f/' + esc(f.id) + "/y/" + year + '">' + ICON.arrow + esc(yearLabel(f, year)) + "</a>" +
         '<header class="subj-head">' +
           '<span class="kicker" style="--ac:' + accentFor(term) + '"><span class="dot"></span>' + esc(f.name) + "</span>" +
           "<h1>" + esc(TERM_NAMES[term]) + "</h1>" +
@@ -448,7 +458,7 @@
       if (parts.length === 2) return renderFaculty(f);
       if (parts[2] === "y" && parts[3]) {
         var year = Number(parts[3]);
-        if (!year || year < 1 || year > 6) return renderNotFound();
+        if (!year || year < 1 || year > Math.max(facYears(f), 1)) return renderNotFound();
         if (parts.length === 4) return renderYear(f, year);
         if (parts[4] === "t" && parts[5]) {
           var term = Number(parts[5]);

@@ -61,7 +61,7 @@ function loadData() {
   var jobs = [
     S.db.from("site_settings").select("admin_id,colors").eq("id", 1).maybeSingle(),
     S.db.from("universities").select("id,slug,name,note,monogram,sort_order").order("sort_order", { ascending: true }),
-    S.db.from("faculties").select("id,university_id,name,note,sort_order").order("sort_order", { ascending: true }),
+    S.db.from("faculties").select("id,university_id,name,note,sort_order,year_count,prep_first").order("sort_order", { ascending: true }),
     S.db.from("subjects").select("id,faculty_id,year,term,track,name,sort_order").order("sort_order", { ascending: true }),
     S.db.from("term_meta").select("faculty_id,year,term,schedule_year,note,source"),
     S.db.from("materials").select("id,subject_id,tab,title,note,kind,storage_path,url,mime,created_at").order("created_at", { ascending: true })
@@ -148,6 +148,18 @@ function termMeta(facId, year, term) {
     if (t.faculty_id === facId && Number(t.year) === Number(year) && Number(t.term) === Number(term)) return t;
   }
   return null;
+}
+/* عدد سنوات الكلية — خاصية في الكلية نفسها، مش رقم ثابت */
+function facYears(f) {
+  if (!f) return 4;
+  var n = f.year_count;
+  return (n === null || n === undefined || n === "") ? 4 : Number(n);
+}
+function isPrepFirst(f) { return !!(f && f.prep_first); }
+function yearLabel(f, n) {
+  n = Number(n);
+  if (n === 1 && isPrepFirst(f)) return "سنة إعدادية";
+  return YEAR_NAMES[n] || ("سنة " + n);
 }
 function facultySubjectCount(facId) {
   return subjectsOf(facId).length;

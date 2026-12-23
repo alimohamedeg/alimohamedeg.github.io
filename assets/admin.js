@@ -21,10 +21,20 @@
   function facList(uniId, selected) {
     return options(facultiesOf(uniId).map(function (f) { return { v: f.id, t: f.name }; }), selected);
   }
-  function yearList(selected) {
+  function yearList(facId, selected) {
+    var f = facById(facId);
+    var n = Math.max(facYears(f), 1);
     var out = [];
-    for (var n = 1; n <= 4; n++) out.push({ v: n, t: YEAR_NAMES[n] });
+    for (var y = 1; y <= n; y++) out.push({ v: y, t: yearLabel(f, y) });
     return options(out, selected);
+  }
+  function countOptions(selected) {
+    return options([
+      { v: 4, t: "٤ سنين" },
+      { v: 5, t: "٥ سنين" },
+      { v: 6, t: "٦ سنين" },
+      { v: 0, t: "دراسات عليا — بدون سنوات" }
+    ], selected);
   }
   function termList(selected) {
     return options([{ v: 1, t: TERM_NAMES[1] }, { v: 2, t: TERM_NAMES[2] }], selected);
@@ -42,7 +52,7 @@
     if (!sub) return "—";
     var f = facById(sub.faculty_id);
     var u = f ? uniOf(f) : null;
-    return [u ? u.name : "", f ? f.name : "", YEAR_NAMES[sub.year], TERM_NAMES[sub.term], sub.name].filter(Boolean).join(" · ");
+    return [u ? u.name : "", f ? f.name : "", yearLabel(f, sub.year), TERM_NAMES[sub.term], sub.name].filter(Boolean).join(" · ");
   }
 
   function contentList() {
@@ -82,7 +92,7 @@
             '<label class="field"><span>الجامعة</span><select class="input" id="upUni">' + uniList(firstUni) + "</select></label>" +
             '<label class="field"><span>الكلية</span><select class="input" id="upFac">' + facList(firstUni, firstFac) + "</select></label>" +
             '<div class="grid2">' +
-              '<label class="field"><span>السنة</span><select class="input" id="upYear">' + yearList(1) + "</select></label>" +
+              '<label class="field"><span>السنة</span><select class="input" id="upYear">' + yearList(firstFac, 1) + "</select></label>" +
               '<label class="field"><span>الترم</span><select class="input" id="upTerm">' + termList(1) + "</select></label>" +
             "</div>" +
             '<label class="field"><span>المادة</span><select class="input" id="upSubject">' + subjList(firstFac, 1, 1, "") + "</select></label>" +
@@ -102,7 +112,7 @@
             '<label class="field"><span>الجامعة</span><select class="input" id="sbUni">' + uniList(firstUni) + "</select></label>" +
             '<label class="field"><span>الكلية</span><select class="input" id="sbFac">' + facList(firstUni, firstFac) + "</select></label>" +
             '<div class="grid2">' +
-              '<label class="field"><span>السنة</span><select class="input" id="sbYear">' + yearList(1) + "</select></label>" +
+              '<label class="field"><span>السنة</span><select class="input" id="sbYear">' + yearList(firstFac, 1) + "</select></label>" +
               '<label class="field"><span>الترم</span><select class="input" id="sbTerm">' + termList(1) + "</select></label>" +
             "</div>" +
             '<label class="field"><span>اسم المادة</span><input class="input" id="sbName" placeholder="مثال: مبادئ الاقتصاد"></label>' +
@@ -130,7 +140,25 @@
           '<form id="facForm">' +
             '<label class="field"><span>الجامعة</span><select class="input" id="fcUni">' + uniList(firstUni) + "</select></label>" +
             '<label class="field"><span>اسم الكلية</span><input class="input" id="fcName" placeholder="مثال: كلية الحقوق"></label>' +
+            '<div class="grid2">' +
+              '<label class="field"><span>عدد السنوات</span><select class="input" id="fcYears">' + countOptions(4) + "</select></label>" +
+              '<label class="field"><span>أول سنة إعدادية؟</span><span class="chkrow"><input type="checkbox" id="fcPrep"><em>سنة إعدادية</em></span></label>' +
+            "</div>" +
             '<button class="btn ghost" type="submit" id="fcBtn">أضف الكلية</button>' +
+          "</form>" +
+        "</div>" +
+
+        '<div class="panel">' +
+          "<h2>سنوات الكليات</h2>" +
+          '<p class="msg" id="yrMsg"></p>' +
+          '<form id="yrForm">' +
+            '<label class="field"><span>الجامعة</span><select class="input" id="yrUni">' + uniList(firstUni) + "</select></label>" +
+            '<label class="field"><span>الكلية</span><select class="input" id="yrFac">' + facList(firstUni, firstFac) + "</select></label>" +
+            '<div class="grid2">' +
+              '<label class="field"><span>عدد السنوات</span><select class="input" id="yrCount">' + countOptions(4) + "</select></label>" +
+              '<label class="field"><span>أول سنة إعدادية؟</span><span class="chkrow"><input type="checkbox" id="yrPrep"><em>سنة إعدادية</em></span></label>' +
+            "</div>" +
+            '<button class="btn ghost" type="submit" id="yrBtn">احفظ السنوات</button>' +
           "</form>" +
         "</div>" +
 
@@ -181,11 +209,25 @@
       if (keep) $(facSel).value = keep;
       return $(facSel).value;
     }
+    function syncYears(yearSel, facSel) {
+      var facId = $(facSel).value;
+      var prev = $(yearSel).value || "1";
+      $(yearSel).innerHTML = yearList(facId, prev);
+      if (!$(yearSel).value) $(yearSel).value = "1";
+    }
     function rebuildSubjects() {
+      syncYears("upYear", "upFac");
       var facId = $("upFac").value;
       var year = Number($("upYear").value);
       var term = Number($("upTerm").value);
       $("upSubject").innerHTML = subjList(facId, year, term, "");
+    }
+
+    function loadYears() {
+      var f = facById($("yrFac").value);
+      if (!f) return;
+      $("yrCount").value = String(facYears(f));
+      $("yrPrep").checked = isPrepFirst(f);
     }
 
     $("upUni").addEventListener("change", function () {
@@ -196,7 +238,17 @@
     $("upYear").addEventListener("change", rebuildSubjects);
     $("upTerm").addEventListener("change", rebuildSubjects);
 
-    $("sbUni").addEventListener("change", function () { rebuildFac("sbUni", "sbFac"); });
+    $("sbUni").addEventListener("change", function () {
+      rebuildFac("sbUni", "sbFac");
+      syncYears("sbYear", "sbFac");
+    });
+    $("sbFac").addEventListener("change", function () { syncYears("sbYear", "sbFac"); });
+    $("yrUni").addEventListener("change", function () {
+      rebuildFac("yrUni", "yrFac");
+      loadYears();
+    });
+    $("yrFac").addEventListener("change", loadYears);
+    loadYears();
     $("fcUni").addEventListener("change", function () {});
 
     /* ---- upload ---- */
@@ -331,7 +383,9 @@
       btn.disabled = true;
       btn.textContent = "بيتحفظ…";
       var ord = facultiesOf(uniId).length + 1;
-      S.db.from("faculties").insert({ university_id: uniId, name: name, sort_order: ord }).then(function (res) {
+      var ycount = Number($("fcYears").value);
+      var yprep = $("fcPrep").checked && ycount > 0;
+      S.db.from("faculties").insert({ university_id: uniId, name: name, sort_order: ord, year_count: ycount, prep_first: yprep }).then(function (res) {
         if (res && res.error) throw res.error;
         return loadData();
       }).then(function () {
@@ -342,6 +396,32 @@
         btn.textContent = "أضف الكلية";
         msg.className = "msg err";
         msg.textContent = (err && err.message) || "مش قادر أضيف الكلية.";
+      });
+    });
+
+    /* ---- save faculty years ---- */
+    $("yrForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = $("yrMsg");
+      var facId = $("yrFac").value;
+      var count = Number($("yrCount").value);
+      var prep = $("yrPrep").checked && count > 0;
+      var btn = $("yrBtn");
+      msg.className = "msg";
+      if (!facId) { msg.className = "msg err"; msg.textContent = "اختار الكلية."; return; }
+      btn.disabled = true;
+      btn.textContent = "بيتحفظ…";
+      S.db.from("faculties").update({ year_count: count, prep_first: prep }).eq("id", facId).then(function (res) {
+        if (res && res.error) throw res.error;
+        return loadData();
+      }).then(function () {
+        toast("سنوات الكلية اتحفظت ✓");
+        renderAdmin(host);
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = "احفظ السنوات";
+        msg.className = "msg err";
+        msg.textContent = (err && err.message) || "مش قادر أحفظ.";
       });
     });
 
