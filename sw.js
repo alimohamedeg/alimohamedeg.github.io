@@ -1,5 +1,5 @@
 /* Offline shell. Bump VERSION when the app changes. */
-const VERSION = "am-v3";
+const VERSION = "am-v4";
 const CORE = [
   "./", "./index.html", "./assets/styles.css", "./assets/app.js", "./assets/data.js",
   "./assets/fonts/fonts.css", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"
@@ -17,19 +17,27 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+/* Pages, styles and scripts go to the network first so an update shows at once;
+   fonts and images are cache first. Everything falls back to the cache offline. */
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
 
-  if (req.mode === "navigate") {
+  const fresh = req.mode === "navigate" || /\.(css|js)$/.test(url.pathname);
+
+  if (fresh) {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put("./index.html", copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html")))
     );
     return;
   }
@@ -38,7 +46,10 @@ self.addEventListener("fetch", (e) => {
     caches.match(req).then((hit) => {
       const net = fetch(req)
         .then((res) => {
-          if (res && res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put(req, copy));
+          }
           return res;
         })
         .catch(() => hit);
