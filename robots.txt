@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mawadi-ali.netlify.app/sitemap.xml
+Sitemap: https://mawadi-ali.pages.dev/sitemap.xml
