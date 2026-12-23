@@ -432,13 +432,29 @@
 
 
   /* ---------- splash: AM builds from cubes ---------- */
-  var PIXEL = [
-    "01110000010001",
-    "10001000011011",
-    "11111000010101",
-    "10001000010001",
-    "10001000010001"
-  ];
+  function buildPixelGrid() {
+    var cols = 30, rows = 10, cell = 4;
+    var cv = document.createElement("canvas");
+    cv.width = cols * cell; cv.height = rows * cell;
+    var ctx = cv.getContext("2d");
+    ctx.fillStyle = "#000";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = '500 ' + Math.round(rows * cell * 0.95) + 'px "Cormorant Garamond", Georgia, serif';
+    if (ctx.letterSpacing !== undefined) ctx.letterSpacing = "2px";
+    ctx.fillText("AM", cv.width / 2, cv.height / 2 + 1);
+    var data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    var grid = [];
+    for (var r = 0; r < rows; r++) {
+      var line = "";
+      for (var c = 0; c < cols; c++) {
+        var x = c * cell + 2, y = r * cell + 2;
+        line += data[(y * cv.width + x) * 4 + 3] > 60 ? "1" : "0";
+      }
+      grid.push(line);
+    }
+    return grid;
+  }
   function runSplash() {
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var seen = false;
@@ -446,6 +462,7 @@
     if (seen) return;
     try { sessionStorage.setItem("am-splash", "1"); } catch (e) {}
 
+    var PIXEL = buildPixelGrid();
     var el = document.createElement("div");
     el.className = "splash" + (reduced ? " static" : "");
     el.setAttribute("role", "presentation");
