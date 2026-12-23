@@ -437,7 +437,12 @@
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", t === "dark" ? "#000000" : "#FFFFFF");
   }
+  var lastThemeTap = 0;
   themeBtn.addEventListener("click", function () {
+    /* one tap, one flip: ignore a duplicate event from the same tap */
+    var now = Date.now();
+    if (now - lastThemeTap < 350) return;
+    lastThemeTap = now;
     var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     applyTheme(next);
     try { localStorage.setItem("am-theme", next); } catch (e) {}
