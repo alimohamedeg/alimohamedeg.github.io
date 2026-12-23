@@ -3,6 +3,7 @@ var S = {
   db: null,
   session: null,
   settings: { admin_id: null, colors: {} },
+  profileName: "",
   slots: [],
   loaded: false
 };
@@ -63,8 +64,9 @@ function loadData() {
     if (sl && sl.data) S.slots = sl.data;
     S.loaded = true;
     applyColors(S.settings.colors);
+    var prof = S.session ? loadProfile() : Promise.resolve();
     var paths = S.slots.map(function (x) { return x.storage_path; }).filter(Boolean);
-    if (!paths.length) return;
+    if (!paths.length) return prof;
     return S.db.storage.from("materials").createSignedUrls(paths, 3600).then(function (r) {
       if (!r || !r.data) return;
       var map = {};
@@ -98,8 +100,36 @@ function applyColors(colors) {
 }
 
 /* ---------- auth ---------- */
-function authSignUp(phone, password) {
-  return S.db.auth.signUp({ email: phoneEmail(phone), password: password });
+function authSignUp(phone, password, name) {
+  return S.db.auth.signUp({
+    email: phoneEmail(phone),
+    password: password,
+    options: { data: { name: name } }
+  });
+}
+
+function saveProfile(name) {
+  if (!S.session || !S.session.user) return Promise.resolve();
+  S.profileName = name || "";
+  return S.db.from("profiles").upsert({
+    id: S.session.user.id,
+    name: name || null,
+    phone: phoneDigits(S.session.user.email || "")
+  }).then(function () {}).catch(function () {});
+}
+
+function loadProfile() {
+  if (!S.session || !S.session.user) return Promise.resolve();
+  return S.db.from("profiles").select("name").eq("id", S.session.user.id).maybeSingle().then(function (r) {
+    if (r && r.data && r.data.name) S.profileName = r.data.name;
+  }).catch(function () {});
+}
+
+function recordOpen(key, name) {
+  if (!S.session || !S.session.user) return;
+  var seen = "am-open-" + key;
+  try { if (sessionStorage.getItem(seen)) return; sessionStorage.setItem(seen, "1"); } catch (e) {}
+  S.db.from("user_opens").insert({ user_id: S.session.user.id, subject_key: key, subject_name: name }).then(function () {}).catch(function () {});
 }
 function authSignIn(phone, password) {
   return S.db.auth.signInWithPassword({ email: phoneEmail(phone), password: password });

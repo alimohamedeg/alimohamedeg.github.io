@@ -37,7 +37,8 @@
     }).join("") + "</div>";
   }
 
-  function renderAdmin(host) {
+  function renderAdmin(host, parts) {
+    if (parts && parts[0] === "u" && parts[1]) return renderUserDetail(host, parts[1]);
     var colors = S.settings.colors || {};
     var swatches = COLOR_KEYS.map(function (k, i) {
       var v = colors[k] || DEFAULTS[k];
@@ -204,12 +205,13 @@
         note.textContent = rows.length ? "كل اللي سجلوا في الموقع" : "لسه مفيش حسابات.";
         if (!rows.length) return;
         box.innerHTML = '<div class="admin-list">' + rows.map(function (u) {
-          var p = String(u.phone || "");
-          var pretty = p.length === 12 && p.slice(0, 2) === "20" ? "0" + p.slice(2) : p;
-          var d = u.created_at ? new Date(u.created_at) : null;
-          var when = d ? d.toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }) : "";
-          return '<div class="admin-item"><div class="info"><b dir="ltr">' + esc(pretty) + "</b><small>سجل " + esc(when) + "</small></div>" +
-            (S.session && S.session.user && u.id === S.session.user.id ? '<span class="badge">إنت</span>' : "") + "</div>";
+          var pretty = prettyPhone(u.phone);
+          var when = prettyDate(u.created_at);
+          return '<a class="admin-item link" href="#/admin/u/' + esc(u.id) + '">' +
+            '<div class="info"><b>' + esc(u.name || "من غير اسم") + '</b><small dir="ltr">' + esc(pretty) + " · سجل " + esc(when) + "</small></div>" +
+            '<span class="badge">' + (u.opens || 0) + " فتح</span>" +
+            (S.session && S.session.user && u.id === S.session.user.id ? '<span class="badge">إنت</span>' : "") +
+            '<span class="chev">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' + "</span></a>";
         }).join("") + "</div>";
       }).catch(function () {
         note.textContent = "مش قادر أجيب قائمة المستخدمين دلوقتي.";
@@ -223,6 +225,94 @@
         window.AM.route();
         toast("خرجت من الحساب");
       });
+    });
+  }
+
+  function prettyPhone(p) {
+    var v = String(p || "");
+    return v.length === 12 && v.slice(0, 2) === "20" ? "0" + v.slice(2) : v;
+  }
+  function prettyDate(d) {
+    if (!d) return "";
+    return new Date(d).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+  }
+  function prettyTime(d) {
+    if (!d) return "";
+    return new Date(d).toLocaleString("ar-EG", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function renderUserDetail(host, id) {
+    host.innerHTML = '<div class="wrap"><a class="back" href="#/admin">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>المستخدمين</a>' +
+      '<p class="empty-note">بيتحمّل…</p></div>';
+
+    Promise.all([
+      S.db.rpc("admin_users"),
+      S.db.rpc("admin_user_opens", { target: id })
+    ]).then(function (res) {
+      if (res[0].error) throw res[0].error;
+      var u = (res[0].data || []).filter(function (x) { return x.id === id; })[0];
+      if (!u) throw new Error("no_user");
+      var opens = res[1] && res[1].data ? res[1].data : [];
+      var isSelf = S.session && S.session.user && S.session.user.id === u.id;
+
+      host.innerHTML =
+        '<div class="wrap">' +
+          '<a class="back" href="#/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>المستخدمين</a>' +
+          '<header class="subj-head"><span class="kicker" style="--ac:var(--c2)"><span class="dot"></span>مستخدم</span>' +
+            "<h1>" + esc(u.name || "من غير اسم") + "</h1></header>" +
+          '<div class="panel">' +
+            '<div class="kv"><span>الموبايل</span><b dir="ltr">' + esc(prettyPhone(u.phone)) + "</b></div>" +
+            '<div class="kv"><span>سجل في</span><b>' + esc(prettyDate(u.created_at)) + "</b></div>" +
+            '<div class="kv"><span>آخر دخول</span><b>' + esc(prettyTime(u.last_sign_in_at) || "—") + "</b></div>" +
+            '<div class="kv"><span>فتح</span><b>' + (u.opens || 0) + " صفحة مادة</b></div>" +
+          "</div>" +
+          (isSelf ? "" :
+            '<div class="panel"><h2>إعادة تعيين كلمة السر</h2>' +
+              '<p class="empty-note" style="margin-bottom:12px">الباسوردات متخزنة مشفّرة، ومحدش يقدر يقراها. الزرار ده بيعمل باسورد جديد ويوريهولك مرة واحدة.</p>' +
+              '<p class="msg" id="pwMsg"></p>' +
+              '<button class="btn" id="resetPw">إعادة تعيين كلمة السر</button>' +
+              '<div id="pwBox"></div></div>') +
+          '<div class="panel"><h2>اللي فتحه</h2>' +
+            (opens.length
+              ? '<div class="admin-list">' + opens.map(function (o) {
+                  return '<div class="admin-item"><div class="info"><b>' + esc(o.subject_name || o.subject_key) + "</b><small>" + esc(prettyTime(o.at)) + "</small></div></div>";
+                }).join("") + "</div>"
+              : '<p class="empty-note">لسه مفتحش حاجة.</p>') +
+          "</div>" +
+        "</div>";
+      document.title = (u.name || "مستخدم") + " — لوحة التحكم";
+
+      var btn = document.getElementById("resetPw");
+      if (btn) btn.addEventListener("click", function () {
+        btn.disabled = true;
+        btn.textContent = "لحظة…";
+        var msg = document.getElementById("pwMsg");
+        S.db.rpc("admin_set_password", { target: id }).then(function (r) {
+          if (r.error) throw r.error;
+          btn.textContent = "اعمل باسورد جديد";
+          btn.disabled = false;
+          msg.className = "msg ok";
+          msg.textContent = "الباسورد اتغير. ابعتهوله، ومش هيظهر تاني بعد ما تقفل الصفحة.";
+          document.getElementById("pwBox").innerHTML =
+            '<div class="pw" id="pwValue" dir="ltr">' + esc(r.data) + "</div>" +
+            '<button class="btn ghost small" id="pwCopy" style="width:auto">انسخ الباسورد</button>';
+          var cp = document.getElementById("pwCopy");
+          if (cp) cp.addEventListener("click", function () {
+            var v = document.getElementById("pwValue").textContent;
+            if (navigator.clipboard) navigator.clipboard.writeText(v).then(function () { toast("اتنسخ"); });
+            else toast("اختاره وانسخه");
+          });
+        }).catch(function () {
+          btn.disabled = false;
+          btn.textContent = "إعادة تعيين كلمة السر";
+          msg.className = "msg err";
+          msg.textContent = "مش قادر أعمل باسورد جديد دلوقتي.";
+        });
+      });
+    }).catch(function () {
+      host.innerHTML = '<div class="wrap"><a class="back" href="#/admin">المستخدمين</a>' +
+        '<p class="empty-note">مش قادر أجيب بيانات المستخدم ده.</p></div>';
     });
   }
 

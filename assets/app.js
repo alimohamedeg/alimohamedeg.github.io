@@ -186,6 +186,7 @@
       : SLOT_TEMPLATES[isFiles ? "files" : "videos"].map(templateCard).join("");
     var parentHref = "#/y/" + lv.n + (segs.length > 1 ? "/" + segs.slice(0, -1).join("/") : "");
     var backName = trail.length ? trail[trail.length - 1].name : lv.short;
+    recordOpen(key, sub.name);
 
     app.innerHTML =
       '<div class="wrap" style="--ac:' + accentFor(0) + '">' +
@@ -238,6 +239,7 @@
           "</div>" +
           '<p class="msg" id="authMsg"></p>' +
           '<form id="authForm">' +
+            (isUp ? '<label class="field"><span>اسمك</span><input class="input" id="name" type="text" autocomplete="name" placeholder="اكتب اسمك"></label>' : '') +
             '<label class="field"><span>رقم الموبايل</span>' +
               '<input class="input" id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr"></label>' +
             '<label class="field"><span>الباسورد</span>' +
@@ -257,7 +259,14 @@
       e.preventDefault();
       var phone = document.getElementById("phone").value;
       var pass = document.getElementById("pass").value;
+      var nameEl = document.getElementById("name");
+      var name = nameEl ? nameEl.value.trim() : "";
       msg.className = "msg";
+      if (isUp && name.length < 2) {
+        msg.className = "msg err";
+        msg.textContent = "اكتب اسمك الأول.";
+        return;
+      }
       if (!isValidPhone(phone)) {
         msg.className = "msg err";
         msg.textContent = "اكتب رقم موبايل مصري صح، مثال: 01012345678";
@@ -271,10 +280,10 @@
       var btn = document.getElementById("authBtn");
       btn.disabled = true;
       btn.textContent = "لحظة…";
-      var p = isUp ? authSignUp(phone, pass) : authSignIn(phone, pass);
+      var p = isUp ? authSignUp(phone, pass, name) : authSignIn(phone, pass);
       p.then(function (res) {
         if (res.error) throw res.error;
-        return finishAuth(res, isUp);
+        return finishAuth(res, isUp, name);
       }).catch(function (err) {
         btn.disabled = false;
         btn.textContent = isUp ? "اعمل الحساب وادخل" : "دخول";
@@ -284,7 +293,7 @@
     });
   }
 
-  function finishAuth(res, isUp) {
+  function finishAuth(res, isUp, name) {
     var s = res && res.data ? res.data.session : null;
     if (!s) {
       var msg = document.getElementById("authMsg");
@@ -295,9 +304,11 @@
       return;
     }
     S.session = s;
-    return loadData().then(function () {
+    var pending = (isUp && name) ? saveProfile(name) : loadProfile();
+    return pending.then(function () { return loadData(); }).then(function () {
       buildDrawer();
-      var back = sessionStorage.getItem("am-after-auth") || "#/";
+      paintGreeting();
+      var back = sessionStorage.getItem("after-auth") || sessionStorage.getItem("am-after-auth") || "#/";
       sessionStorage.removeItem("am-after-auth");
       if (location.hash === back) route(); else location.hash = back;
     });
@@ -333,7 +344,7 @@
 
     if (parts[0] === "admin") {
       if (!isAdmin()) return renderNotFound();
-      return window.AM.renderAdmin(app);
+      return window.AM.renderAdmin(app, parts.slice(1));
     }
 
     if (parts[0] === "y" && parts[1]) {
@@ -377,6 +388,17 @@
     document.body.classList.add("no-scroll");
   }
 
+  function greetingName() {
+    if (!S.session) return "";
+    return S.profileName || "";
+  }
+
+  function paintGreeting() {
+    var sub = document.querySelector(".brand .sub");
+    var nm = greetingName();
+    if (sub) sub.textContent = nm ? nm : "كلية التجارة";
+  }
+
   function buildDrawer() {
     var years = LEVELS.map(function (lv, i) {
       return '<a href="#/y/' + lv.n + '"><span>' + esc(lv.name) + '</span><span class="dot" style="background:' + accentFor(i) + '"></span></a>';
@@ -385,7 +407,9 @@
     var authLink = S.session
       ? '<a href="#" id="signOutLink"><span>خروج</span></a>'
       : '<a href="#/auth"><span>تسجيل الدخول / حساب جديد</span></a>';
+    var nm = greetingName();
     drawerNav.innerHTML =
+      (nm ? '<div class="hello">أهلاً ' + esc(nm) + "</div>" : "") +
       '<a href="#/">الرئيسية</a>' +
       '<div class="lbl">السنوات</div>' + years + adminLink +
       '<div class="lbl">التواصل</div>' +
@@ -508,6 +532,7 @@
   /* ---------- boot ---------- */
   runSplash();
   buildDrawer();
+  paintGreeting();
   applyTheme(document.documentElement.dataset.theme || "light");
 
   if (!S.db) {
@@ -522,6 +547,7 @@
     return loadData();
   }).then(function () {
     buildDrawer();
+    paintGreeting();
     route();
     hdr.classList.toggle("scrolled", window.scrollY > 6);
     S.db.auth.onAuthStateChange(function (evt, sess) {

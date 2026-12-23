@@ -250,3 +250,16 @@ body.splash-on{overflow:hidden}
 
 /* admin stat */
 .stat{font-family:var(--display);font-size:40px;line-height:1.1;margin:0 0 6px;font-weight:500;color:var(--ink)}
+
+/* user detail */
+.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--muted);font-size:13.5px}
+.kv b{font-weight:600}
+.admin-item.link{transition:border-color .16s ease,transform .16s ease}
+.admin-item.link:hover{border-color:color-mix(in srgb,var(--c3) 40%,var(--line));transform:translateY(-1px)}
+.admin-item .chev svg{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.pw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:19px;letter-spacing:.06em;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  margin:12px 0 10px;text-align:center;user-select:all}
+.hello{font-size:13px;color:var(--muted);padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
