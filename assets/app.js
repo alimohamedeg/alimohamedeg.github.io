@@ -338,7 +338,7 @@
 
     if (!S.session) {
       sessionStorage.setItem("am-after-auth", location.hash || "#/");
-      return renderAuthChoice("الموقع ده لطلبة مسجلين. سجل دخولك أو اعمل حساب جديد في ثانية.");
+      return renderAuthChoice(parts.length ? "المحتوى ده لطلبة مسجلين. سجل دخولك أو اعمل حساب جديد في ثانية." : "");
     }
 
     if (parts.length === 0) return renderHome();
