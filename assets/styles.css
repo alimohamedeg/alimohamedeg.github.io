@@ -293,13 +293,19 @@ body.splash-on{overflow:hidden}
 }
 
 /* university cards */
-.card.uni{padding:22px 20px 20px}
-.card.uni .mono{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;
+.card.uni{display:flex;align-items:center;gap:15px;padding:16px 18px}
+.card.uni .mono{flex:0 0 auto;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;
   border:1.5px solid color-mix(in srgb,var(--ac) 55%,var(--line));
-  font-family:var(--display);font-size:23px;font-weight:500;letter-spacing:.06em;
+  font-family:var(--display);font-size:21px;font-weight:500;letter-spacing:.06em;
   color:var(--act,var(--ac));line-height:1}
-.card.uni .name{margin-top:14px}
-.card.uni .meta{margin-top:2px}
+.card.uni .txt{flex:1 1 auto;min-width:0;display:block}
+.card.uni .name{display:block;margin:0;font-size:17.5px;line-height:1.45}
+.card.uni .meta{display:block;margin-top:1px;font-size:12.5px}
+.card.uni .arrow{position:static;flex:0 0 auto;order:0;color:var(--ac);opacity:.75;width:17px;height:17px}
+@media (min-width:720px){
+  .cards .card.uni:first-child{grid-column:auto}
+  .cards .card.uni:first-child .name{font-size:17.5px}
+}
 
 /* term page: subject groups */
 .track-lbl{display:flex;align-items:center;gap:9px;font-size:12.5px;letter-spacing:.04em;
