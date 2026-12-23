@@ -94,7 +94,7 @@
 
         '<footer class="foot"><span class="mark">AM</span><div class="line"><span>لوحة التحكم</span><span>كلية التجارة</span></div></footer>' +
       "</div>";
-    document.title = "لوحة التحكم — مواد علي";
+    document.title = "لوحة التحكم — مواد كلية التجارة جامعة القاهرة";
 
     var upMsg = document.getElementById("upMsg");
     document.getElementById("upForm").addEventListener("submit", function (e) {

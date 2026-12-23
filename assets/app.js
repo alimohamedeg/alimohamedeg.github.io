@@ -1,4 +1,4 @@
-/* AM — مواد علي. Routes, views, and wiring. */
+/* AM — مواد كلية التجارة جامعة القاهرة. Routes, views, and wiring. */
 (function () {
   "use strict";
 
@@ -72,7 +72,7 @@
           '<div class="line"><span>كلية التجارة</span><span>' + esc(SOURCE_NOTE) + "</span></div>" +
         "</footer>" +
       "</div>";
-    document.title = "مواد علي — كلية التجارة";
+    document.title = "مواد كلية التجارة جامعة القاهرة";
   }
 
   /* ---------- level: its terms ---------- */
@@ -100,7 +100,7 @@
         '<section class="cards">' + rows + "</section>" +
         '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>كلية التجارة</span></div></footer>" +
       "</div>";
-    document.title = lv.name + " — مواد علي";
+    document.title = lv.name + " — مواد كلية التجارة جامعة القاهرة";
   }
 
   /* ---------- group page: subjects and/or sub-groups ---------- */
@@ -143,7 +143,7 @@
           : "") +
         '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>كلية التجارة</span></div></footer>" +
       "</div>";
-    document.title = node.name + " — مواد علي";
+    document.title = node.name + " — مواد كلية التجارة جامعة القاهرة";
   }
 
   /* ---------- subject ---------- */
@@ -203,14 +203,14 @@
         (real.length ? "" : '<p class="empty-note">الخانات دي بتتملي أول ما الملفات والفيديوهات تجهز.</p>') +
         '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>" + esc(sub.name) + "</span></div></footer>" +
       "</div>";
-    document.title = sub.name + " — مواد علي";
+    document.title = sub.name + " — مواد كلية التجارة جامعة القاهرة";
   }
 
   /* ---------- auth screen ---------- */
   function renderAuthChoice(note) {
     app.innerHTML =
       '<div class="wrap">' +
-        '<section class="hero"><span class="eyebrow">مواد علي</span>' +
+        '<section class="hero"><span class="eyebrow">كلية التجارة · جامعة القاهرة</span>' +
           "<h1>موادك كلها في مكان واحد</h1>" +
           "<p>سنة ورا سنة: ملفات وشرح لكل مادة. ادخل بحسابك أو اعمل حساب في دقيقة.</p></section>" +
         (note ? '<p class="msg err" style="display:block">' + esc(note) + "</p>" : "") +
@@ -221,14 +221,14 @@
         '<p class="empty-note">رقم الموبايل والباسورد بس. مفيش كود بيتبعت، ومفيش انتظار موافقة.</p>' +
         '<footer class="foot"><span class="mark">AM</span><div class="line"><span>كلية التجارة</span><span>' + esc(SOURCE_NOTE) + "</span></div></footer>" +
       "</div>";
-    document.title = "مواد علي — كلية التجارة";
+    document.title = "مواد كلية التجارة جامعة القاهرة";
   }
 
   function renderAuth(mode, note) {
     var isUp = mode === "up";
     app.innerHTML =
       '<div class="wrap">' +
-        '<section class="hero"><span class="eyebrow">مواد علي</span>' +
+        '<section class="hero"><span class="eyebrow">كلية التجارة · جامعة القاهرة</span>' +
           "<h1>" + (isUp ? "اعمل حسابك في دقيقة" : "ادخل على موادك") + "</h1>" +
           "<p>رقم الموبايل والباسورد بس. مفيش كود بيتبعت، ومفيش انتظار موافقة.</p></section>" +
         (note ? '<p class="msg err" style="display:block">' + esc(note) + "</p>" : "") +
@@ -249,7 +249,7 @@
         "</div>" +
         '<p class="empty-note">لو نسيت الباسورد، كلم الدعم من الأيقونات اللي تحت.</p>' +
       "</div>";
-    document.title = (isUp ? "حساب جديد" : "دخول") + " — مواد علي";
+    document.title = (isUp ? "حساب جديد" : "دخول") + " — مواد كلية التجارة جامعة القاهرة";
 
     document.getElementById("tabIn").addEventListener("click", function () { location.hash = "#/auth/in"; });
     document.getElementById("tabUp").addEventListener("click", function () { location.hash = "#/auth/up"; });
@@ -321,7 +321,7 @@
         '<section class="hero"><h1>الصفحة مش موجودة</h1><p>يمكن اللينك قديم أو فيه غلطة.</p></section>' +
         '<p><a class="back" href="#/">' + ICON.arrow + "ارجع للرئيسية</a></p>" +
       "</div>";
-    document.title = "الصفحة مش موجودة — مواد علي";
+    document.title = "الصفحة مش موجودة — مواد كلية التجارة جامعة القاهرة";
   }
 
   /* ---------- router ---------- */
