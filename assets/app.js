@@ -25,20 +25,36 @@
   window.AM.route = route;
   window.AM.icon = ICON;
 
+  var ACCENTS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
+
+  function accentFor(i) { return ACCENTS[i % ACCENTS.length]; }
+
+  function countSubjects(node) {
+    var n = 0;
+    (node.children || []).forEach(function (c) {
+      n += c.type === "subject" ? 1 : countSubjects(c);
+    });
+    return n;
+  }
+
+  function subjectCount(level, key) {
+    return S.slots.filter(function (s) {
+      return Number(s.year) === Number(level) && s.subject === key;
+    }).length;
+  }
+
+  function numLabel(n) { return String(n).padStart(2, "0"); }
+
   /* ---------- home ---------- */
   function renderHome() {
-    var cards = YEARS.map(function (y) {
-      var n = String(y.n).padStart(2, "0");
-      var count = y.subjects.length;
-      var meta = count
-        ? '<span class="ready">' + count + (count === 1 ? " مادة" : " مواد") + "</span>"
-        : "المواد لسه بتتضاف";
+    var cards = LEVELS.map(function (lv, i) {
+      var total = countSubjects(lv);
       return (
-        '<a class="card" href="#/y/' + y.n + '" style="--ac:' + y.accent + '">' +
+        '<a class="card" href="#/y/' + lv.n + '" style="--ac:' + accentFor(i) + '">' +
           '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
-          '<div class="num">' + n + "</div>" +
-          '<div class="name">' + esc(y.name) + "</div>" +
-          '<div class="meta">' + meta + "</div>" +
+          '<div class="num">' + numLabel(lv.n) + "</div>" +
+          '<div class="name">' + esc(lv.name) + "</div>" +
+          '<div class="meta"><span class="ready">' + total + " مادة</span> · " + lv.children.length + " ترم</div>" +
         "</a>"
       );
     }).join("");
@@ -50,112 +66,141 @@
           "<h1>موادك كلها في مكان واحد</h1>" +
           "<p>ملخصات وبنوك أسئلة وشرح لكل مادة، سنة ورا سنة، مرتبين وواضحين.</p>" +
         "</section>" +
-        '<section class="cards" aria-label="السنوات">' + cards + "</section>" +
+        '<section class="cards" aria-label="المستويات">' + cards + "</section>" +
         '<footer class="foot">' +
           '<span class="mark">AM</span>' +
-          '<div class="line"><span>كلية التجارة</span><span>المواد بتتضاف تدريجيًا</span></div>' +
+          '<div class="line"><span>كلية التجارة</span><span>' + esc(SOURCE_NOTE) + "</span></div>" +
         "</footer>" +
       "</div>";
     document.title = "مواد علي — كلية التجارة";
   }
 
-  /* ---------- year ---------- */
-  function renderYear(y) {
-    var body;
-    if (!y.subjects.length) {
-      body = '<p class="empty-note">المواد لسه بتتضاف. أول ما تنزل مواد السنة دي هتلاقيها هنا، وكل مادة بملفاتها وشرحها.</p>';
-    } else {
-      body = '<div class="rows">' + y.subjects.map(function (s) {
-        var f = slotsFor(y.n, s.id, "files").length;
-        var v = slotsFor(y.n, s.id, "videos").length;
-        var bits = [];
-        if (f) bits.push(f + (f === 1 ? " ملف" : " ملفات"));
-        if (v) bits.push(v + (v === 1 ? " فيديو" : " فيديوهات"));
-        return (
-          '<a class="row" href="#/s/' + y.n + "/" + s.id + '" style="--ac:' + s.accent + '">' +
-            '<span class="dot"></span>' +
-            '<span class="t">' + esc(s.name) + "</span>" +
-            (bits.length ? '<span class="n">' + bits.join(" · ") + "</span>" : "") +
-            ICON.chev +
-          "</a>"
-        );
-      }).join("") + "</div>";
-    }
+  /* ---------- level: its terms ---------- */
+  function renderLevel(lv, i) {
+    var rows = lv.children.map(function (t, j) {
+      var total = countSubjects(t);
+      return (
+        '<a class="card" href="#/y/' + lv.n + "/" + t.id + '" style="--ac:' + accentFor(i + j) + '">' +
+          '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
+          '<div class="num">' + numLabel(j + 1) + "</div>" +
+          '<div class="name">' + esc(t.name) + "</div>" +
+          '<div class="meta"><span class="ready">' + total + " مادة</span>" +
+            (t.year ? " · " + esc(t.year) : "") + "</div>" +
+        "</a>"
+      );
+    }).join("");
 
     app.innerHTML =
       '<div class="wrap">' +
         '<a class="back" href="#/">' + ICON.arrow + "السنين</a>" +
         '<header class="subj-head">' +
-          '<span class="kicker" style="--ac:' + y.accent + '"><span class="dot"></span>المواد</span>' +
-          "<h1>" + esc(y.name) + "</h1>" +
+          '<span class="kicker" style="--ac:' + accentFor(i) + '"><span class="dot"></span>الترمات</span>' +
+          "<h1>" + esc(lv.name) + "</h1>" +
         "</header>" +
-        body +
-        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(y.short) + "</span><span>كلية التجارة</span></div></footer>" +
+        '<section class="cards">' + rows + "</section>" +
+        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>كلية التجارة</span></div></footer>" +
       "</div>";
-    document.title = y.name + " — مواد علي";
+    document.title = lv.name + " — مواد علي";
+  }
+
+  /* ---------- group page: subjects and/or sub-groups ---------- */
+  function renderGroup(lv, node, segs, trail) {
+    var crumb = trail.map(function (t) { return t.name; }).filter(Boolean);
+    var parentHref = "#/y/" + lv.n + (segs.length > 1 ? "/" + segs.slice(0, -1).join("/") : "");
+    var items = (node.children || []).map(function (ch, j) {
+      if (ch.type === "subject") {
+        var key = segs.concat([ch.id]).join("/");
+        var n = subjectCount(lv.n, key);
+        return (
+          '<a class="row" href="#/s/' + lv.n + "/" + key + '" style="--ac:' + accentFor(j) + '">' +
+            '<span class="dot"></span><span class="t">' + esc(ch.name) + "</span>" +
+            (n ? '<span class="n">' + n + (n === 1 ? " عنصر" : " عناصر") + "</span>" : "") +
+            ICON.chev +
+          "</a>"
+        );
+      }
+      var cnt = countSubjects(ch);
+      return (
+        '<a class="row" href="#/y/' + lv.n + "/" + segs.concat([ch.id]).join("/") + '" style="--ac:' + accentFor(j) + '">' +
+          '<span class="dot"></span><span class="t">' + esc(ch.name) + "</span>" +
+          '<span class="n">' + cnt + " مادة</span>" + ICON.chev +
+        "</a>"
+      );
+    }).join("");
+
+    app.innerHTML =
+      '<div class="wrap">' +
+        '<a class="back" href="' + parentHref + '">' + ICON.arrow + (crumb.length ? esc(crumb[crumb.length - 1]) : "رجوع") + "</a>" +
+        '<header class="subj-head">' +
+          '<span class="kicker" style="--ac:' + accentFor(0) + '"><span class="dot"></span>' + esc(lv.short) + "</span>" +
+          "<h1>" + esc(node.name) + "</h1>" +
+          (node.year ? '<p class="empty-note" style="margin-top:0">جدول ' + esc(node.year) + "</p>" : "") +
+        "</header>" +
+        (node.note ? '<p class="empty-note">' + esc(node.note) + "</p>" : "") +
+        '<section class="rows" aria-label="' + esc(node.name) + '">' + items + "</section>" +
+        (node.source
+          ? '<p class="empty-note">المصدر: <a href="' + esc(node.source) + '" target="_blank" rel="noopener" style="text-decoration:underline">جدول الكلية المنشور</a></p>'
+          : "") +
+        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>كلية التجارة</span></div></footer>" +
+      "</div>";
+    document.title = node.name + " — مواد علي";
   }
 
   /* ---------- subject ---------- */
-  function slotCard(item, isVideo) {
-    if (isVideo) {
+  function slotCard(item) {
+    if (item.kind === "video") {
       return (
-        '<div class="slot ready">' +
-          "<div>" +
-            '<div class="t">' + esc(item.title) + "</div>" +
-            (item.note ? '<div class="n">' + esc(item.note) + "</div>" : "") +
-            '<video controls preload="metadata" src="' + esc(item.url) + '"></video>' +
-          "</div>" +
-          '<span class="pill ready">جاهز</span>' +
-        "</div>"
+        '<div class="slot ready"><div>' +
+          '<div class="t">' + esc(item.title) + "</div>" +
+          (item.note ? '<div class="n">' + esc(item.note) + "</div>" : "") +
+          '<video controls preload="metadata" src="' + esc(item.url) + '"></video>' +
+        '</div><span class="pill ready">جاهز</span></div>'
       );
     }
     return (
-      '<div class="slot ready">' +
-        "<div>" +
-          '<div class="t">' + esc(item.title) + "</div>" +
-          (item.note ? '<div class="n">' + esc(item.note) + "</div>" : "") +
-          '<a class="open" href="' + esc(item.url) + '" target="_blank" rel="noopener">افتح' + ICON.open + "</a>" +
-        "</div>" +
-        '<span class="pill ready">جاهز</span>' +
-      "</div>"
+      '<div class="slot ready"><div>' +
+        '<div class="t">' + esc(item.title) + "</div>" +
+        (item.note ? '<div class="n">' + esc(item.note) + "</div>" : "") +
+        '<a class="open" href="' + esc(item.url) + '" target="_blank" rel="noopener">افتح' + ICON.open + "</a>" +
+      '</div><span class="pill ready">جاهز</span></div>'
     );
   }
 
   function templateCard(item) {
     return (
-      '<div class="slot">' +
-        "<div>" +
-          '<div class="t">' + esc(item.title) + "</div>" +
-          '<div class="n">' + esc(item.note) + "</div>" +
-        "</div>" +
-        '<span class="pill">لسه فاضي</span>' +
-      "</div>"
+      '<div class="slot"><div>' +
+        '<div class="t">' + esc(item.title) + "</div>" +
+        '<div class="n">' + esc(item.note) + "</div>" +
+      '</div><span class="pill">لسه فاضي</span></div>'
     );
   }
 
-  function renderSubject(y, sub, tab) {
+  function renderSubject(lv, sub, segs, trail, tab) {
     var isFiles = tab !== "videos";
-    var real = slotsFor(y.n, sub.id, isFiles ? "files" : "videos");
+    var key = segs.join("/");
+    var real = S.slots.filter(function (s) {
+      return Number(s.year) === Number(lv.n) && s.subject === key && s.tab === (isFiles ? "files" : "videos");
+    });
     var html = real.length
-      ? real.map(function (it) { return slotCard(it, it.kind === "video"); }).join("")
+      ? real.map(slotCard).join("")
       : SLOT_TEMPLATES[isFiles ? "files" : "videos"].map(templateCard).join("");
+    var parentHref = "#/y/" + lv.n + (segs.length > 1 ? "/" + segs.slice(0, -1).join("/") : "");
+    var backName = trail.length ? trail[trail.length - 1].name : lv.short;
 
     app.innerHTML =
-      '<div class="wrap" style="--ac:' + sub.accent + '">' +
-        '<a class="back" href="#/y/' + y.n + '">' + ICON.arrow + esc(y.short) + "</a>" +
+      '<div class="wrap" style="--ac:' + accentFor(0) + '">' +
+        '<a class="back" href="' + parentHref + '">' + ICON.arrow + esc(backName) + "</a>" +
         '<header class="subj-head">' +
           '<span class="kicker"><span class="dot"></span>' + (isFiles ? "الملفات" : "الشرح") + "</span>" +
           "<h1>" + esc(sub.name) + "</h1>" +
         "</header>" +
         '<nav class="tabs" aria-label="أقسام المادة">' +
-          '<a href="#/s/' + y.n + "/" + sub.id + '" class="' + (isFiles ? "on" : "") + '"' + (isFiles ? ' aria-current="page"' : "") + ">" + ICON.files + "الملفات</a>" +
-          '<a href="#/s/' + y.n + "/" + sub.id + '/videos" class="' + (!isFiles ? "on" : "") + '"' + (!isFiles ? ' aria-current="page"' : "") + ">" + ICON.play + "الشرح</a>" +
+          '<a href="#/s/' + lv.n + "/" + key + '" class="' + (isFiles ? "on" : "") + '"' + (isFiles ? ' aria-current="page"' : "") + ">" + ICON.files + "الملفات</a>" +
+          '<a href="#/s/' + lv.n + "/" + key + '/videos" class="' + (!isFiles ? "on" : "") + '"' + (!isFiles ? ' aria-current="page"' : "") + ">" + ICON.play + "الشرح</a>" +
         "</nav>" +
         '<section class="slots" aria-label="' + (isFiles ? "الملفات" : "الشرح") + '">' + html + "</section>" +
-        (real.length
-          ? ""
-          : '<p class="empty-note">الخانات دي بتتملي أول ما الملفات والفيديوهات تجهز. كل خانة بتفضل ظاهرة بشكلها ده لحد ما تتحط.</p>') +
-        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(y.short) + "</span><span>" + esc(sub.short) + "</span></div></footer>" +
+        (real.length ? "" : '<p class="empty-note">الخانات دي بتتملي أول ما الملفات والفيديوهات تجهز.</p>') +
+        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>" + esc(sub.name) + "</span></div></footer>" +
       "</div>";
     document.title = sub.name + " — مواد علي";
   }
@@ -191,8 +236,7 @@
     document.getElementById("tabUp").addEventListener("click", function () { location.hash = "#/auth/up"; });
 
     var msg = document.getElementById("authMsg");
-    var form = document.getElementById("authForm");
-    form.addEventListener("submit", function (e) {
+    document.getElementById("authForm").addEventListener("submit", function (e) {
       e.preventDefault();
       var phone = document.getElementById("phone").value;
       var pass = document.getElementById("pass").value;
@@ -213,7 +257,7 @@
       var p = isUp ? authSignUp(phone, pass) : authSignIn(phone, pass);
       p.then(function (res) {
         if (res.error) throw res.error;
-        return finishAuth(res);
+        return finishAuth(res, isUp);
       }).catch(function (err) {
         btn.disabled = false;
         btn.textContent = isUp ? "اعمل الحساب وادخل" : "دخول";
@@ -223,16 +267,15 @@
     });
   }
 
-  function finishAuth(res) {
+  function finishAuth(res, isUp) {
     var s = res && res.data ? res.data.session : null;
     if (!s) {
-      return Promise.resolve().then(function () {
-        var msg = document.getElementById("authMsg");
-        if (msg) {
-          msg.className = "msg err";
-          msg.textContent = "الحساب اتعمل بس محتاج تأكيد. كلم الدعم.";
-        }
-      });
+      var msg = document.getElementById("authMsg");
+      if (msg) {
+        msg.className = "msg err";
+        msg.textContent = "الحساب اتعمل بس محتاج تأكيد. كلم الدعم.";
+      }
+      return;
     }
     S.session = s;
     return loadData().then(function () {
@@ -270,16 +313,29 @@
       if (!isAdmin()) return renderNotFound();
       return window.AM.renderAdmin(app);
     }
+
     if (parts[0] === "y" && parts[1]) {
-      var y = findYear(parts[1]);
-      return y ? renderYear(y) : renderNotFound();
+      var lv = findLevel(parts[1]);
+      if (!lv) return renderNotFound();
+      if (parts.length === 2) return renderLevel(lv, LEVELS.indexOf(lv));
+      var segs = parts.slice(2);
+      var r = resolvePath(lv.n, segs);
+      if (!r) return renderNotFound();
+      if (r.node.type === "subject") return renderSubject(lv, r.node, segs, r.trail, "files");
+      return renderGroup(lv, r.node, segs, r.trail);
     }
-    if (parts[0] === "s" && parts[1] && parts[2]) {
-      var yr = findYear(parts[1]);
-      var sub = findSubject(parts[1], parts[2]);
-      if (!yr || !sub) return renderNotFound();
-      return renderSubject(yr, sub, parts[3] === "videos" ? "videos" : "files");
+
+    if (parts[0] === "s" && parts.length >= 3) {
+      var lv2 = findLevel(parts[1]);
+      if (!lv2) return renderNotFound();
+      var segs2 = parts.slice(2);
+      var tab = "files";
+      if (segs2[segs2.length - 1] === "videos") { tab = "videos"; segs2 = segs2.slice(0, -1); }
+      var r2 = resolvePath(lv2.n, segs2);
+      if (!r2 || r2.node.type !== "subject") return renderNotFound();
+      return renderSubject(lv2, r2.node, segs2, r2.trail, tab);
     }
+
     return renderNotFound();
   }
 
@@ -300,17 +356,16 @@
   }
 
   function buildDrawer() {
-    var years = YEARS.map(function (y) {
-      return '<a href="#/y/' + y.n + '"><span>' + esc(y.name) + '</span><span class="dot" style="background:' + y.accent + '"></span></a>';
+    var years = LEVELS.map(function (lv, i) {
+      return '<a href="#/y/' + lv.n + '"><span>' + esc(lv.name) + '</span><span class="dot" style="background:' + accentFor(i) + '"></span></a>';
     }).join("");
-    var adminLink = isAdmin() ? '<a href="#/admin"><span>لوحة التحكم</span></a>' : "";
+    var adminLink = isAdmin() ? '<div class="lbl">الإدارة</div><a href="#/admin"><span>لوحة التحكم</span></a>' : "";
     var authLink = S.session
       ? '<a href="#" id="signOutLink"><span>خروج</span></a>'
       : '<a href="#/auth"><span>دخول / حساب جديد</span></a>';
     drawerNav.innerHTML =
       '<a href="#/">الرئيسية</a>' +
-      '<div class="lbl">السنوات</div>' + years +
-      (adminLink ? '<div class="lbl">الإدارة</div>' + adminLink : "") +
+      '<div class="lbl">السنوات</div>' + years + adminLink +
       '<div class="lbl">التواصل</div>' +
       '<a href="#" id="drawerSupport"><span>الدعم</span></a>' + authLink;
     var ds = document.getElementById("drawerSupport");

@@ -2,44 +2,36 @@
 (function () {
   "use strict";
 
-  var ICON = {
-    arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>'
-  };
-
+  var ICON = { arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' };
   var DEFAULTS = { c1: "#B23A2E", c2: "#2F7D4F", c3: "#1F5F8B", c4: "#A8791A", c5: "#6B3FA0" };
 
   function safeName(name) {
-    return String(name || "file")
-      .replace(/[^\w.\-\u0600-\u06FF]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(-80) || "file";
+    return String(name || "file").replace(/[^\w.\-]+/g, "-").replace(/^-+|-+$/g, "").slice(-80) || "file";
   }
 
-  function yearOptions(selected) {
-    return YEARS.filter(function (y) { return y.subjects.length; }).map(function (y) {
-      return '<option value="' + y.n + '"' + (Number(selected) === y.n ? " selected" : "") + ">" + esc(y.name) + "</option>";
+  function subjectSelect(selected) {
+    return LEVELS.map(function (lv) {
+      var subs = allSubjects().filter(function (s) { return s.level === lv.n; });
+      return '<optgroup label="' + esc(lv.name) + '">' + subs.map(function (s) {
+        var label = s.label.replace(lv.short + " · ", "");
+        return '<option value="' + esc(s.level + "|" + s.key) + '"' + (selected === s.level + "|" + s.key ? " selected" : "") + ">" + esc(label) + "</option>";
+      }).join("") + "</optgroup>";
     }).join("");
   }
 
-  function subjectOptions(yearN, selected) {
-    var y = findYear(yearN);
-    if (!y || !y.subjects.length) return '<option value="">مفيش مواد للسنة دي بعد</option>';
-    return y.subjects.map(function (s) {
-      return '<option value="' + s.id + '"' + (selected === s.id ? " selected" : "") + ">" + esc(s.name) + "</option>";
-    }).join("");
+  function labelFor(level, key) {
+    var hit = allSubjects().filter(function (s) { return s.level === Number(level) && s.key === key; })[0];
+    return hit ? hit.label : "سنة " + level + " · " + key;
   }
 
   function contentList() {
     if (!S.slots.length) return '<p class="empty-note">لسه مفيش حاجة مرفوعة. أول ملف ترفعه هيظهر هنا وفي صفحة المادة.</p>';
     return '<div class="admin-list">' + S.slots.map(function (it) {
-      var y = findYear(it.year);
-      var sub = findSubject(it.year, it.subject);
-      var label = (y ? y.short : "سنة " + it.year) + " · " + (sub ? sub.short : it.subject) + " · " + (it.tab === "videos" ? "الشرح" : "الملفات");
       return (
         '<div class="admin-item">' +
-          '<div class="info"><b>' + esc(it.title) + "</b><small>" + esc(label) + "</small></div>" +
+          '<div class="info"><b>' + esc(it.title) + "</b><small>" + esc(labelFor(it.year, it.subject)) + " · " + (it.tab === "videos" ? "الشرح" : "الملفات") + "</small></div>" +
           '<span class="badge">' + (it.kind === "video" ? "فيديو" : "ملف") + "</span>" +
-          '<button class="del" data-del="' + esc(it.id) + '" data-path="' + esc(it.url || "") + '">حذف</button>' +
+          '<button class="del" data-del="' + esc(it.id) + '">حذف</button>' +
         "</div>"
       );
     }).join("") + "</div>";
@@ -61,8 +53,7 @@
           "<h2>ارفع ملف أو فيديو</h2>" +
           '<p class="msg" id="upMsg"></p>' +
           '<form id="upForm">' +
-            '<label class="field"><span>السنة</span><select class="input" id="upYear">' + yearOptions(1) + "</select></label>" +
-            '<label class="field"><span>المادة</span><select class="input" id="upSubject">' + subjectOptions(1) + "</select></label>" +
+            '<label class="field"><span>المادة</span><select class="input" id="upSubject">' + subjectSelect("") + "</select></label>" +
             '<label class="field"><span>القسم</span><select class="input" id="upTab">' +
               '<option value="files">الملفات</option><option value="videos">الشرح</option></select></label>' +
             '<label class="field"><span>العنوان اللي هيظهر للطالب</span><input class="input" id="upTitle" placeholder="مثال: ملخص الفصل الأول"></label>' +
@@ -95,48 +86,39 @@
       "</div>";
     document.title = "لوحة التحكم — مواد علي";
 
-    /* --- year -> subjects --- */
-    var yearSel = document.getElementById("upYear");
-    var subSel = document.getElementById("upSubject");
-    yearSel.addEventListener("change", function () {
-      subSel.innerHTML = subjectOptions(yearSel.value, "");
-    });
-
-    /* --- upload --- */
     var upMsg = document.getElementById("upMsg");
     document.getElementById("upForm").addEventListener("submit", function (e) {
       e.preventDefault();
       var file = document.getElementById("upFile").files[0];
       var title = document.getElementById("upTitle").value.trim();
       var note = document.getElementById("upNote").value.trim();
-      var year = Number(yearSel.value);
-      var subject = subSel.value;
+      var sel = document.getElementById("upSubject").value;
       var tab = document.getElementById("upTab").value;
       var btn = document.getElementById("upBtn");
 
       upMsg.className = "msg";
-      if (!subject) { upMsg.className = "msg err"; upMsg.textContent = "مفيش مواد للسنة دي بعد."; return; }
+      if (!sel) { upMsg.className = "msg err"; upMsg.textContent = "اختار المادة."; return; }
       if (!file) { upMsg.className = "msg err"; upMsg.textContent = "اختار الملف الأول."; return; }
       if (file.size > 50 * 1024 * 1024) { upMsg.className = "msg err"; upMsg.textContent = "الملف أكبر من ٥٠ ميجا. اضغط الفيديو أو قسّمه."; return; }
       if (!title) title = file.name.replace(/\.[^.]+$/, "");
 
+      var parts = sel.split("|");
+      var year = Number(parts[0]);
+      var subject = parts.slice(1).join("|");
       var kind = /^video\//.test(file.type) || /\.(mp4|webm|mov|m4v)$/i.test(file.name) ? "video" : "file";
-      var path = year + "/" + subject + "/" + tab + "/" + Date.now() + "-" + safeName(file.name);
+      var path = year + "/" + subject.replace(/\//g, "-") + "/" + tab + "/" + Date.now() + "-" + safeName(file.name);
 
       btn.disabled = true;
       btn.textContent = "بيترفع… 0%";
-      upMsg.className = "msg";
 
-      var opts = {
+      S.db.storage.from("materials").upload(path, file, {
         contentType: file.type || "application/octet-stream",
         upsert: false,
         onUploadProgress: function (p) {
           var pct = p && p.total ? Math.round((p.loaded / p.total) * 100) : 0;
           btn.textContent = "بيترفع… " + pct + "%";
         }
-      };
-
-      S.db.storage.from("materials").upload(path, file, opts).then(function (res) {
+      }).then(function (res) {
         if (res.error) throw res.error;
         var pub = S.db.storage.from("materials").getPublicUrl(path).data.publicUrl;
         return S.db.from("slots").insert({
@@ -156,13 +138,12 @@
         var m = (err && (err.message || err.error_description)) || "";
         upMsg.textContent = /row-level security|policy/i.test(m)
           ? "مش مسموح بالرفع من الحساب ده."
-          : /maximum allowed size|exceeded/i.test(m)
+          : /maximum allowed size|exceeded|too large/i.test(m)
             ? "الملف أكبر من المساحة المسموحة."
             : (m || "الرفع فشل. جرّب تاني.");
       });
     });
 
-    /* --- delete --- */
     document.getElementById("contentList").addEventListener("click", function (e) {
       var btn = e.target.closest("[data-del]");
       if (!btn) return;
@@ -172,8 +153,8 @@
       var item = S.slots.filter(function (s) { return s.id === id; })[0];
       var chain = Promise.resolve();
       if (item && item.url) {
-        var path = decodeURIComponent(item.url.split("/materials/")[1] || "");
-        if (path) chain = S.db.storage.from("materials").remove([path]).then(function () {});
+        var p = decodeURIComponent(item.url.split("/materials/")[1] || "");
+        if (p) chain = S.db.storage.from("materials").remove([p]).then(function () {});
       }
       chain.then(function () {
         return S.db.from("slots").delete().eq("id", id);
@@ -183,33 +164,29 @@
       }).then(function () {
         toast("اتحذف");
         renderAdmin(host);
-      }).catch(function (err) {
+      }).catch(function () {
         toast("الحذف فشل");
         btn.textContent = "حذف";
       });
     });
 
-    /* --- colours --- */
     document.getElementById("colSave").addEventListener("click", function () {
       var msg = document.getElementById("colMsg");
-      var colors = {};
-      COLOR_KEYS.forEach(function (k) {
-        colors[k] = document.getElementById("col-" + k).value;
-      });
+      var colors2 = {};
+      COLOR_KEYS.forEach(function (k) { colors2[k] = document.getElementById("col-" + k).value; });
       msg.className = "msg";
-      S.db.from("site_settings").update({ colors: colors, updated_at: new Date().toISOString() }).eq("id", 1).then(function (res) {
+      S.db.from("site_settings").update({ colors: colors2, updated_at: new Date().toISOString() }).eq("id", 1).then(function (res) {
         if (res.error) throw res.error;
-        S.settings.colors = colors;
-        applyColors(colors);
+        S.settings.colors = colors2;
+        applyColors(colors2);
         msg.className = "msg ok";
         msg.textContent = "الألوان اتحفظت وظهرت على الموقع ✓";
-      }).catch(function (err) {
+      }).catch(function () {
         msg.className = "msg err";
         msg.textContent = "الحفظ فشل. جرّب تاني.";
       });
     });
 
-    /* --- sign out --- */
     document.getElementById("adminOut").addEventListener("click", function () {
       authSignOut().then(function () {
         S.session = null;
