@@ -269,15 +269,15 @@ body.splash-on{overflow:hidden}
 .card .num{color:var(--act,var(--ac))}
 
 /* theme switch: a pill with a knob that slides between sun and moon */
-.theme-pill{position:relative;width:64px;height:34px;border-radius:999px;display:flex;
+.theme-pill{position:relative;width:64px;height:34px;border-radius:999px;overflow:hidden;display:flex;
   align-items:center;justify-content:space-between;padding:3px;border:1px solid var(--line);
   background:var(--surface);transition:background .25s ease,border-color .25s ease}
 .theme-pill .knob{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;
   background:#FFFFFF;z-index:1;
   transition:left .3s cubic-bezier(.4,.05,.2,1),background .25s ease}
-.theme-pill .seg{position:relative;z-index:2;width:26px;height:26px;display:grid;place-items:center;
-  border-radius:50%;transition:color .22s ease,opacity .22s ease}
-.theme-pill .seg svg{width:15px;height:15px;stroke:currentColor;fill:none;
+.theme-pill .ic{position:relative;z-index:2;width:26px;height:26px;display:grid;place-items:center;
+  border-radius:50%;background:none;padding:0;margin:0;transition:color .22s ease,opacity .22s ease}
+.theme-pill .ic svg{width:15px;height:15px;stroke:currentColor;fill:none;
   stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 [data-theme="light"] .theme-pill{background:#FFFFFF}
 [data-theme="light"] .theme-pill .knob{left:35px;background:var(--ink)}
@@ -288,5 +288,5 @@ body.splash-on{overflow:hidden}
 [data-theme="dark"] .theme-pill .moon{color:#000000}
 [data-theme="dark"] .theme-pill .sun{opacity:0}
 @media (prefers-reduced-motion:reduce){
-  .theme-pill .knob,.theme-pill .seg{transition:none}
+  .theme-pill .knob,.theme-pill .ic{transition:none}
 }
