@@ -1,4 +1,4 @@
-/* AM — مواد كلية التجارة جامعة القاهرة. Routes, views, and wiring. */
+/* AM — منصة مواد الكليات. Routes, views, and wiring. */
 (function () {
   "use strict";
 
@@ -18,7 +18,8 @@
     chev: '<svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>',
     files: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h6l5 5v13H8z"/><path d="M14 3v5h5"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>',
-    open: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14L20 4M14 4h6v6"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
+    open: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14L20 4M14 4h6v6"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'
   };
 
   window.AM = window.AM || {};
@@ -26,35 +27,24 @@
   window.AM.icon = ICON;
 
   var ACCENTS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
-
   function accentFor(i) { return ACCENTS[i % ACCENTS.length]; }
-
-  function countSubjects(node) {
-    var n = 0;
-    (node.children || []).forEach(function (c) {
-      n += c.type === "subject" ? 1 : countSubjects(c);
-    });
-    return n;
-  }
-
-  function subjectCount(level, key) {
-    return S.slots.filter(function (s) {
-      return Number(s.year) === Number(level) && s.subject === key;
-    }).length;
-  }
-
   function numLabel(n) { return String(n).padStart(2, "0"); }
 
-  /* ---------- home ---------- */
+  function footerLine(left, right) {
+    return '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' +
+      esc(left) + "</span><span>" + esc(right || SOURCE_NOTE) + "</span></div></footer>";
+  }
+
+  /* ---------- home: universities ---------- */
   function renderHome() {
-    var cards = LEVELS.map(function (lv, i) {
-      var total = countSubjects(lv);
+    var cards = S.universities.map(function (u, i) {
+      var n = facultiesOf(u.id).length;
       return (
-        '<a class="card" href="#/y/' + lv.n + '" style="--ac:' + accentFor(i) + ';--act:var(--' + 'c' + ((i % 5) + 1) + '-text)">' +
+        '<a class="card uni" href="#/u/' + esc(u.slug) + '" style="--ac:' + accentFor(i) + ';--act:var(--c' + ((i % 5) + 1) + '-text)">' +
           '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
-          '<div class="num">' + numLabel(lv.n) + "</div>" +
-          '<div class="name">' + esc(lv.name) + "</div>" +
-          '<div class="meta"><span class="ready">' + total + " مادة</span> · " + lv.children.length + " ترم</div>" +
+          '<span class="mono">' + esc(u.monogram) + "</span>" +
+          '<div class="name">' + esc(u.name) + "</div>" +
+          '<div class="meta"><span class="ready">' + n + (n === 1 ? " كلية" : " كلية") + "</span></div>" +
         "</a>"
       );
     }).join("");
@@ -62,91 +52,152 @@
     app.innerHTML =
       '<div class="wrap">' +
         '<section class="hero">' +
-          '<span class="eyebrow">كلية التجارة</span>' +
-          "<h1>موادك كلها في مكان واحد</h1>" +
-          "<p>ملخصات وبنوك أسئلة وشرح لكل مادة، سنة ورا سنة، مرتبين وواضحين.</p>" +
+          '<span class="eyebrow">الجامعات</span>' +
+          "<h1>موادك في كل الكليات، في مكان واحد</h1>" +
+          "<p>اختار جامعتك، وبعدها الكلية، ووصل للملخصات وبنوك الأسئلة والشرح مرتبين بالسنة والترم.</p>" +
         "</section>" +
-        '<section class="cards" aria-label="المستويات">' + cards + "</section>" +
-        '<footer class="foot">' +
-          '<span class="mark">AM</span>' +
-          '<div class="line"><span>كلية التجارة</span><span>' + esc(SOURCE_NOTE) + "</span></div>" +
-        "</footer>" +
+        '<section class="cards" aria-label="الجامعات">' + cards + "</section>" +
+        footerLine(SITE_NAME) +
       "</div>";
     document.title = SITE_NAME;
   }
 
-  /* ---------- level: its terms ---------- */
-  function renderLevel(lv, i) {
-    var rows = lv.children.map(function (t, j) {
-      var total = countSubjects(t);
+  /* ---------- university: its faculties ---------- */
+  function renderUniversity(u) {
+    var list = facultiesOf(u.id);
+    var rows = list.map(function (f, j) {
+      var n = facultySubjectCount(f.id);
       return (
-        '<a class="card" href="#/y/' + lv.n + "/" + t.id + '" style="--ac:' + accentFor(i + j) + '">' +
+        '<a class="row" href="#/f/' + esc(f.id) + '" style="--ac:' + accentFor(j) + '">' +
+          '<span class="dot"></span><span class="t">' + esc(f.name) + "</span>" +
+          (n ? '<span class="n">' + n + " مادة</span>" : '<span class="n">لسه فاضي</span>') +
+          ICON.chev +
+        "</a>"
+      );
+    }).join("");
+
+    app.innerHTML =
+      '<div class="wrap">' +
+        '<a class="back" href="#/">' + ICON.arrow + "الجامعات</a>" +
+        '<header class="subj-head">' +
+          '<span class="kicker" style="--ac:' + accentFor(0) + '"><span class="dot"></span>الكليات</span>' +
+          "<h1>" + esc(u.name) + "</h1>" +
+        "</header>" +
+        (rows ? '<section class="rows" aria-label="الكليات">' + rows + "</section>"
+              : '<p class="empty-note">الكليات لسه بتتضاف.</p>') +
+        footerLine(u.name) +
+      "</div>";
+    document.title = u.name + " — " + SITE_NAME;
+  }
+
+  /* ---------- faculty: four years ---------- */
+  function renderFaculty(f) {
+    var u = uniOf(f);
+    var cards = [1, 2, 3, 4].map(function (n, i) {
+      var cnt = subjectsOf(f.id, n).length;
+      return (
+        '<a class="card" href="#/f/' + esc(f.id) + "/y/" + n + '" style="--ac:' + accentFor(i) + ';--act:var(--c' + ((i % 5) + 1) + '-text)">' +
           '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
-          '<div class="num">' + numLabel(j + 1) + "</div>" +
-          '<div class="name">' + esc(t.name) + "</div>" +
-          '<div class="meta"><span class="ready">' + total + " مادة</span>" +
-            (t.year ? " · " + esc(t.year) : "") + "</div>" +
+          '<div class="num">' + numLabel(n) + "</div>" +
+          '<div class="name">' + esc(YEAR_NAMES[n]) + "</div>" +
+          '<div class="meta"><span class="ready">' + (cnt ? cnt + " مادة" : "لسه فاضي") + "</span> · ترمين</div>" +
         "</a>"
       );
     }).join("");
 
     app.innerHTML =
       '<div class="wrap">' +
-        '<a class="back" href="#/">' + ICON.arrow + "السنين</a>" +
+        '<a class="back" href="#/u/' + esc(u ? u.slug : "") + '">' + ICON.arrow + esc(u ? u.name : "رجوع") + "</a>" +
         '<header class="subj-head">' +
-          '<span class="kicker" style="--ac:' + accentFor(i) + '"><span class="dot"></span>الترمات</span>' +
-          "<h1>" + esc(lv.name) + "</h1>" +
+          '<span class="kicker" style="--ac:' + accentFor(1) + '"><span class="dot"></span>السنوات</span>' +
+          "<h1>" + esc(f.name) + "</h1>" +
         "</header>" +
-        '<section class="cards">' + rows + "</section>" +
-        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>كلية التجارة</span></div></footer>" +
+        '<section class="cards">' + cards + "</section>" +
+        footerLine(f.name, u ? u.name : SOURCE_NOTE) +
       "</div>";
-    document.title = lv.name + " — " + SITE_NAME;
+    document.title = f.name + " — " + SITE_NAME;
   }
 
-  /* ---------- group page: subjects and/or sub-groups ---------- */
-  function renderGroup(lv, node, segs, trail) {
-    var crumb = trail.map(function (t) { return t.name; }).filter(Boolean);
-    var parentHref = "#/y/" + lv.n + (segs.length > 1 ? "/" + segs.slice(0, -1).join("/") : "");
-    var items = (node.children || []).map(function (ch, j) {
-      if (ch.type === "subject") {
-        var key = segs.concat([ch.id]).join("/");
-        var n = subjectCount(lv.n, key);
-        return (
-          '<a class="row" href="#/s/' + lv.n + "/" + key + '" style="--ac:' + accentFor(j) + '">' +
-            '<span class="dot"></span><span class="t">' + esc(ch.name) + "</span>" +
-            (n ? '<span class="n">' + n + (n === 1 ? " عنصر" : " عناصر") + "</span>" : "") +
-            ICON.chev +
-          "</a>"
-        );
-      }
-      var cnt = countSubjects(ch);
+  /* ---------- year: two terms ---------- */
+  function renderYear(f, year) {
+    var u = uniOf(f);
+    var cards = [1, 2].map(function (t, j) {
+      var cnt = subjectsOf(f.id, year, t).length;
+      var meta = termMeta(f.id, year, t);
       return (
-        '<a class="row" href="#/y/' + lv.n + "/" + segs.concat([ch.id]).join("/") + '" style="--ac:' + accentFor(j) + '">' +
-          '<span class="dot"></span><span class="t">' + esc(ch.name) + "</span>" +
-          '<span class="n">' + cnt + " مادة</span>" + ICON.chev +
+        '<a class="card" href="#/f/' + esc(f.id) + "/y/" + year + "/t/" + t + '" style="--ac:' + accentFor(j + 1) + ';--act:var(--c' + ((j + 2) % 5 + 1) + '-text)">' +
+          '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
+          '<div class="num">' + numLabel(t) + "</div>" +
+          '<div class="name">' + esc(TERM_NAMES[t]) + "</div>" +
+          '<div class="meta"><span class="ready">' + (cnt ? cnt + " مادة" : "لسه فاضي") + "</span>" +
+            (meta && meta.schedule_year ? " · " + esc(meta.schedule_year) : "") + "</div>" +
         "</a>"
       );
     }).join("");
 
     app.innerHTML =
       '<div class="wrap">' +
-        '<a class="back" href="' + parentHref + '">' + ICON.arrow + (crumb.length ? esc(crumb[crumb.length - 1]) : "رجوع") + "</a>" +
+        '<a class="back" href="#/f/' + esc(f.id) + '">' + ICON.arrow + esc(f.name) + "</a>" +
         '<header class="subj-head">' +
-          '<span class="kicker" style="--ac:' + accentFor(0) + '"><span class="dot"></span>' + esc(lv.short) + "</span>" +
-          "<h1>" + esc(node.name) + "</h1>" +
-          (node.year ? '<p class="empty-note" style="margin-top:0">جدول ' + esc(node.year) + "</p>" : "") +
+          '<span class="kicker" style="--ac:' + accentFor(0) + '"><span class="dot"></span>' + esc(f.name) + "</span>" +
+          "<h1>" + esc(YEAR_NAMES[year]) + "</h1>" +
         "</header>" +
-        (node.note ? '<p class="empty-note">' + esc(node.note) + "</p>" : "") +
-        '<section class="rows" aria-label="' + esc(node.name) + '">' + items + "</section>" +
-        (node.source
-          ? '<p class="empty-note">المصدر: <a href="' + esc(node.source) + '" target="_blank" rel="noopener" style="text-decoration:underline">جدول الكلية المنشور</a></p>'
-          : "") +
-        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>كلية التجارة</span></div></footer>" +
+        '<section class="cards">' + cards + "</section>" +
+        footerLine(YEAR_NAMES[year], u ? u.name : SOURCE_NOTE) +
       "</div>";
-    document.title = node.name + " — " + SITE_NAME;
+    document.title = YEAR_NAMES[year] + " · " + f.name + " — " + SITE_NAME;
   }
 
-  /* ---------- subject ---------- */
+  /* ---------- term: subjects, grouped by track ---------- */
+  function renderTerm(f, year, term) {
+    var subs = subjectsOf(f.id, year, term);
+    var meta = termMeta(f.id, year, term);
+    var html = "";
+
+    if (subs.length) {
+      var groups = [];
+      var byTrack = {};
+      subs.forEach(function (s) {
+        var k = s.track || "";
+        if (!byTrack[k]) { byTrack[k] = []; groups.push(k); }
+        byTrack[k].push(s);
+      });
+      groups.forEach(function (k, gi) {
+        html += (k ? '<div class="track-lbl"><span class="dot" style="--ac:' + accentFor(gi) + '"></span>' + esc(k) + "</div>" : "");
+        html += '<section class="rows">' + byTrack[k].map(function (s, j) {
+          var n = materialCount(s.id);
+          return (
+            '<a class="row" href="#/f/' + esc(f.id) + "/y/" + year + "/t/" + term + "/s/" + esc(s.id) + '" style="--ac:' + accentFor(j) + '">' +
+              '<span class="dot"></span><span class="t">' + esc(s.name) + "</span>" +
+              (n ? '<span class="n">' + n + (n === 1 ? " عنصر" : " عناصر") + "</span>" : "") +
+              ICON.chev +
+            "</a>"
+          );
+        }).join("") + "</section>";
+      });
+    } else {
+      html = '<p class="empty-note">مواد الترم ده لسه بتتضاف. أول ما تنزل هتلاقيها هنا مرتبة.</p>';
+    }
+
+    app.innerHTML =
+      '<div class="wrap">' +
+        '<a class="back" href="#/f/' + esc(f.id) + "/y/" + year + '">' + ICON.arrow + esc(YEAR_NAMES[year]) + "</a>" +
+        '<header class="subj-head">' +
+          '<span class="kicker" style="--ac:' + accentFor(term) + '"><span class="dot"></span>' + esc(f.name) + "</span>" +
+          "<h1>" + esc(TERM_NAMES[term]) + "</h1>" +
+          (meta && meta.schedule_year ? '<p class="empty-note" style="margin-top:0">جدول ' + esc(meta.schedule_year) + "</p>" : "") +
+        "</header>" +
+        (meta && meta.note ? '<p class="empty-note">' + esc(meta.note) + "</p>" : "") +
+        html +
+        (meta && meta.source
+          ? '<p class="empty-note">المصدر: <a href="' + esc(meta.source) + '" target="_blank" rel="noopener" style="text-decoration:underline">جدول الكلية المنشور</a></p>'
+          : "") +
+        footerLine(TERM_NAMES[term], f.name) +
+      "</div>";
+    document.title = TERM_NAMES[term] + " · " + f.name + " — " + SITE_NAME;
+  }
+
+  /* ---------- subject: files and videos (signed-in only) ---------- */
   function slotCard(item) {
     if (item.kind === "video") {
       return (
@@ -166,6 +217,15 @@
     );
   }
 
+  function lockedCard(item) {
+    return (
+      '<a class="slot locked" href="#/auth/in" data-lock="1"><div>' +
+        '<div class="t">' + esc(item.title) + "</div>" +
+        (item.note ? '<div class="n">' + esc(item.note) + "</div>" : "") +
+      '</div><span class="pill lock">' + ICON.lock + "دخول</span></a>"
+    );
+  }
+
   function templateCard(item) {
     return (
       '<div class="slot"><div>' +
@@ -175,35 +235,54 @@
     );
   }
 
-  function renderSubject(lv, sub, segs, trail, tab) {
+  function renderSubject(f, sub, tab) {
     var isFiles = tab !== "videos";
-    var key = segs.join("/");
-    var real = S.slots.filter(function (s) {
-      return Number(s.year) === Number(lv.n) && s.subject === key && s.tab === (isFiles ? "files" : "videos");
-    });
-    var html = real.length
-      ? real.map(slotCard).join("")
+    var list = materialsOf(sub.id, isFiles ? "files" : "videos");
+    var signed = !!S.session;
+    var body = list.length
+      ? list.map(function (it) { return signed ? slotCard(it) : lockedCard(it); }).join("")
       : SLOT_TEMPLATES[isFiles ? "files" : "videos"].map(templateCard).join("");
-    var parentHref = "#/y/" + lv.n + (segs.length > 1 ? "/" + segs.slice(0, -1).join("/") : "");
-    var backName = trail.length ? trail[trail.length - 1].name : lv.short;
-    recordOpen(key, sub.name);
+    var base = "#/f/" + esc(f.id) + "/y/" + sub.year + "/t/" + sub.term + "/s/" + esc(sub.id);
+    var u = uniOf(f);
+    if (signed) recordOpen(sub.id, sub.name);
+
+    var gate = (!signed && list.length)
+      ? '<div class="gate">' +
+          '<span class="gate-ico">' + ICON.lock + "</span>" +
+          "<b>الملفات دي لطلبة مسجلين</b>" +
+          "<p>اعمل حسابك أو سجل دخولك عشان تفتح الملفات والفيديوهات. التصفح والمواد ظاهرة للكل.</p>" +
+          '<div class="gate-btns">' +
+            '<a class="btn" href="#/auth/up">حساب جديد</a>' +
+            '<a class="btn ghost" href="#/auth/in">تسجيل الدخول</a>' +
+          "</div>" +
+        "</div>"
+      : "";
 
     app.innerHTML =
       '<div class="wrap" style="--ac:' + accentFor(0) + '">' +
-        '<a class="back" href="' + parentHref + '">' + ICON.arrow + esc(backName) + "</a>" +
+        '<a class="back" href="#/f/' + esc(f.id) + "/y/" + sub.year + "/t/" + sub.term + '">' +
+          ICON.arrow + esc(TERM_NAMES[sub.term]) + "</a>" +
         '<header class="subj-head">' +
           '<span class="kicker"><span class="dot"></span>' + (isFiles ? "الملفات" : "الشرح") + "</span>" +
           "<h1>" + esc(sub.name) + "</h1>" +
         "</header>" +
+        (sub.track ? '<p class="empty-note" style="margin-top:0">' + esc(sub.track) + "</p>" : "") +
         '<nav class="tabs" aria-label="أقسام المادة">' +
-          '<a href="#/s/' + lv.n + "/" + key + '" class="' + (isFiles ? "on" : "") + '"' + (isFiles ? ' aria-current="page"' : "") + ">" + ICON.files + "الملفات</a>" +
-          '<a href="#/s/' + lv.n + "/" + key + '/videos" class="' + (!isFiles ? "on" : "") + '"' + (!isFiles ? ' aria-current="page"' : "") + ">" + ICON.play + "الشرح</a>" +
+          '<a href="' + base + '" class="' + (isFiles ? "on" : "") + '"' + (isFiles ? ' aria-current="page"' : "") + ">" + ICON.files + "الملفات</a>" +
+          '<a href="' + base + '/videos" class="' + (!isFiles ? "on" : "") + '"' + (!isFiles ? ' aria-current="page"' : "") + ">" + ICON.play + "الشرح</a>" +
         "</nav>" +
-        '<section class="slots" aria-label="' + (isFiles ? "الملفات" : "الشرح") + '">' + html + "</section>" +
-        (real.length ? "" : '<p class="empty-note">الخانات دي بتتملي أول ما الملفات والفيديوهات تجهز.</p>') +
-        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>" + esc(sub.name) + "</span></div></footer>" +
+        gate +
+        '<section class="slots" aria-label="' + (isFiles ? "الملفات" : "الشرح") + '">' + body + "</section>" +
+        (list.length ? "" : '<p class="empty-note">الخانات دي بتتملي أول ما الملفات والفيديوهات تجهز.</p>') +
+        footerLine(sub.name, f.name + (u ? " · " + u.name : "")) +
       "</div>";
     document.title = sub.name + " — " + SITE_NAME;
+
+    Array.prototype.forEach.call(app.querySelectorAll("[data-lock]"), function (a) {
+      a.addEventListener("click", function () {
+        try { sessionStorage.setItem("am-after-auth", location.hash); } catch (e) {}
+      });
+    });
   }
 
   /* ---------- auth screen ---------- */
@@ -212,15 +291,15 @@
       '<div class="wrap">' +
         '<section class="hero landing">' +
           "<h1>" + esc(SITE_NAME) + "</h1>" +
-          "<p>ملخصات وبنوك أسئلة وشرح لكل مادة، مرتبة بالسنة والترم والمسار والتخصص. اعمل حسابك برقم الموبايل والباسورد وادخل على طول.</p>" +
+          "<p>مواد كل الكليات، مرتبة بالجامعة والكلية والسنة والترم. اعمل حسابك برقم الموبايل والباسورد وادخل على طول.</p>" +
         "</section>" +
         (note ? '<p class="msg err" style="display:block">' + esc(note) + "</p>" : "") +
         '<div class="choice">' +
           '<a class="btn big" href="#/auth/up">حساب جديد</a>' +
           '<a class="btn big ghost" href="#/auth/in">تسجيل الدخول</a>' +
         "</div>" +
-        '<p class="empty-note">الدخول مجاني، ومفيش كود بيتبعت على الموبايل.</p>' +
-        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(SITE_NAME) + "</span></div></footer>" +
+        '<p class="empty-note">الدخول مجاني، ومفيش كود بيتبعت على الموبايل. تقدر تتصفح المواد من غير حساب، بس الملفات والشرح لطلبة مسجلين.</p>' +
+        footerLine(SITE_NAME) +
       "</div>";
     document.title = SITE_NAME;
   }
@@ -229,7 +308,7 @@
     var isUp = mode === "up";
     app.innerHTML =
       '<div class="wrap">' +
-        '<section class="hero"><span class="eyebrow">كلية التجارة · جامعة القاهرة</span>' +
+        '<section class="hero"><span class="eyebrow">' + esc(SITE_NAME) + "</span>" +
           "<h1>" + (isUp ? "اعمل حسابك في دقيقة" : "ادخل على موادك") + "</h1>" +
           "<p>رقم الموبايل والباسورد بس. مفيش كود بيتبعت، ومفيش انتظار موافقة.</p></section>" +
         (note ? '<p class="msg err" style="display:block">' + esc(note) + "</p>" : "") +
@@ -240,7 +319,7 @@
           "</div>" +
           '<p class="msg" id="authMsg"></p>' +
           '<form id="authForm">' +
-            (isUp ? '<label class="field"><span>اسمك</span><input class="input" id="name" type="text" autocomplete="name" placeholder="اكتب اسمك"></label>' : '') +
+            (isUp ? '<label class="field"><span>اسمك</span><input class="input" id="name" type="text" autocomplete="name" placeholder="اكتب اسمك"></label>' : "") +
             '<label class="field"><span>رقم الموبايل</span>' +
               '<input class="input" id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr"></label>' +
             '<label class="field"><span>الباسورد</span>' +
@@ -309,7 +388,7 @@
     return pending.then(function () { return loadData(); }).then(function () {
       buildDrawer();
       paintGreeting();
-      var back = sessionStorage.getItem("after-auth") || sessionStorage.getItem("am-after-auth") || "#/";
+      var back = sessionStorage.getItem("am-after-auth") || "#/";
       sessionStorage.removeItem("am-after-auth");
       if (location.hash === back) route(); else location.hash = back;
     });
@@ -320,12 +399,23 @@
     app.innerHTML =
       '<div class="wrap">' +
         '<section class="hero"><h1>الصفحة مش موجودة</h1><p>يمكن اللينك قديم أو فيه غلطة.</p></section>' +
-        '<p><a class="back" href="#/">' + ICON.arrow + "ارجع للرئيسية</a></p>" +
+        '<p><a class="back" href="#/">' + ICON.arrow + "ارجع للجامعات</a></p>" +
       "</div>";
     document.title = "الصفحة مش موجودة — " + SITE_NAME;
   }
 
   /* ---------- router ---------- */
+  function legacyRedirect(parts) {
+    var cairo = uniBySlug("cairo");
+    var fac = null;
+    if (cairo) {
+      facultiesOf(cairo.id).forEach(function (f) { if (/التجارة/.test(f.name)) fac = f; });
+    }
+    if (!fac) return renderNotFound();
+    var year = Number(parts[1]) || 1;
+    location.replace("#/f/" + fac.id + "/y/" + year + "/t/1");
+  }
+
   function route() {
     var hash = (location.hash || "#/").replace(/^#/, "");
     var parts = hash.split("/").filter(Boolean);
@@ -336,39 +426,42 @@
       return renderAuthChoice();
     }
 
-    if (!S.session) {
-      sessionStorage.setItem("am-after-auth", location.hash || "#/");
-      return renderAuthChoice(parts.length ? "المحتوى ده لطلبة مسجلين. سجل دخولك أو اعمل حساب جديد في ثانية." : "");
-    }
-
     if (parts.length === 0) return renderHome();
 
     if (parts[0] === "admin") {
-      if (!isAdmin()) return renderNotFound();
+      if (!S.session || !isAdmin()) return renderNotFound();
       return window.AM.renderAdmin(app, parts.slice(1));
     }
 
-    if (parts[0] === "y" && parts[1]) {
-      var lv = findLevel(parts[1]);
-      if (!lv) return renderNotFound();
-      if (parts.length === 2) return renderLevel(lv, LEVELS.indexOf(lv));
-      var segs = parts.slice(2);
-      var r = resolvePath(lv.n, segs);
-      if (!r) return renderNotFound();
-      if (r.node.type === "subject") return renderSubject(lv, r.node, segs, r.trail, "files");
-      return renderGroup(lv, r.node, segs, r.trail);
+    if (parts[0] === "u" && parts[1]) {
+      var u = uniBySlug(parts[1]);
+      if (!u) return renderNotFound();
+      return renderUniversity(u);
     }
 
-    if (parts[0] === "s" && parts.length >= 3) {
-      var lv2 = findLevel(parts[1]);
-      if (!lv2) return renderNotFound();
-      var segs2 = parts.slice(2);
-      var tab = "files";
-      if (segs2[segs2.length - 1] === "videos") { tab = "videos"; segs2 = segs2.slice(0, -1); }
-      var r2 = resolvePath(lv2.n, segs2);
-      if (!r2 || r2.node.type !== "subject") return renderNotFound();
-      return renderSubject(lv2, r2.node, segs2, r2.trail, tab);
+    if (parts[0] === "f" && parts[1]) {
+      var f = facById(parts[1]);
+      if (!f) return renderNotFound();
+      if (parts.length === 2) return renderFaculty(f);
+      if (parts[2] === "y" && parts[3]) {
+        var year = Number(parts[3]);
+        if (!year || year < 1 || year > 6) return renderNotFound();
+        if (parts.length === 4) return renderYear(f, year);
+        if (parts[4] === "t" && parts[5]) {
+          var term = Number(parts[5]);
+          if (term !== 1 && term !== 2) return renderNotFound();
+          if (parts.length === 6) return renderTerm(f, year, term);
+          if (parts[6] === "s" && parts[7]) {
+            var sub = subjectById(parts[7]);
+            if (!sub) return renderNotFound();
+            return renderSubject(f, sub, parts[8] === "videos" ? "videos" : "files");
+          }
+        }
+      }
+      return renderNotFound();
     }
+
+    if (parts[0] === "y" || parts[0] === "s") return legacyRedirect(parts);
 
     return renderNotFound();
   }
@@ -397,12 +490,13 @@
   function paintGreeting() {
     var sub = document.querySelector(".brand .sub");
     var nm = greetingName();
-    if (sub) sub.textContent = nm ? nm : "كلية التجارة";
+    if (sub) sub.textContent = nm ? nm : SITE_NAME;
   }
 
   function buildDrawer() {
-    var years = LEVELS.map(function (lv, i) {
-      return '<a href="#/y/' + lv.n + '"><span>' + esc(lv.name) + '</span><span class="dot" style="background:' + accentFor(i) + '"></span></a>';
+    var unis = S.universities.map(function (u, i) {
+      return '<a href="#/u/' + esc(u.slug) + '"><span>' + esc(u.name) +
+        '</span><span class="dot" style="background:' + accentFor(i) + '"></span></a>';
     }).join("");
     var adminLink = isAdmin() ? '<div class="lbl">الإدارة</div><a href="#/admin"><span>لوحة التحكم</span></a>' : "";
     var authLink = S.session
@@ -412,7 +506,7 @@
     drawerNav.innerHTML =
       (nm ? '<div class="hello">أهلاً ' + esc(nm) + "</div>" : "") +
       '<a href="#/">الرئيسية</a>' +
-      '<div class="lbl">السنوات</div>' + years + adminLink +
+      '<div class="lbl">الجامعات</div>' + unis + adminLink +
       '<div class="lbl">التواصل</div>' +
       '<a href="#" id="drawerSupport"><span>الدعم</span></a>' + authLink;
     var ds = document.getElementById("drawerSupport");
@@ -460,7 +554,6 @@
   window.addEventListener("hashchange", function () { route(); window.scrollTo(0, 0); });
   window.addEventListener("scroll", function () { hdr.classList.toggle("scrolled", window.scrollY > 6); }, { passive: true });
 
-
   /* ---------- splash: AM builds from cubes ---------- */
   function buildPixelGrid() {
     var cols = 30, rows = 10, cell = 4;
@@ -495,7 +588,6 @@
     var grid = document.createElement("div");
     grid.className = "splash-grid";
     grid.style.gridTemplateColumns = "repeat(" + PIXEL[0].length + ", 1fr)";
-    var cells = [];
     for (var r = 0; r < PIXEL.length; r++) {
       for (var c = 0; c < PIXEL[r].length; c++) {
         var cell = document.createElement("span");
@@ -506,7 +598,6 @@
           cell.style.setProperty("--dx", dx.toFixed(0) + "px");
           cell.style.setProperty("--dy", dy.toFixed(0) + "px");
           cell.style.animationDelay = (c * 42 + r * 12).toFixed(0) + "ms";
-          cells.push(cell);
         } else {
           cell.className = "blank";
         }

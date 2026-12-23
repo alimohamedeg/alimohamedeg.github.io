@@ -9,27 +9,48 @@
     return String(name || "file").replace(/[^\w.\-]+/g, "-").replace(/^-+|-+$/g, "").slice(-80) || "file";
   }
 
-  function subjectSelect(selected) {
-    return LEVELS.map(function (lv) {
-      var subs = allSubjects().filter(function (s) { return s.level === lv.n; });
-      return '<optgroup label="' + esc(lv.name) + '">' + subs.map(function (s) {
-        var label = s.label.replace(lv.short + " · ", "");
-        return '<option value="' + esc(s.level + "|" + s.key) + '"' + (selected === s.level + "|" + s.key ? " selected" : "") + ">" + esc(label) + "</option>";
-      }).join("") + "</optgroup>";
+  function options(list, selected) {
+    return list.map(function (o) {
+      return '<option value="' + esc(o.v) + '"' + (String(o.v) === String(selected) ? " selected" : "") + ">" + esc(o.t) + "</option>";
     }).join("");
   }
 
-  function labelFor(level, key) {
-    var hit = allSubjects().filter(function (s) { return s.level === Number(level) && s.key === key; })[0];
-    return hit ? hit.label : "سنة " + level + " · " + key;
+  function uniList(selected) {
+    return options(S.universities.map(function (u) { return { v: u.id, t: u.name }; }), selected);
+  }
+  function facList(uniId, selected) {
+    return options(facultiesOf(uniId).map(function (f) { return { v: f.id, t: f.name }; }), selected);
+  }
+  function yearList(selected) {
+    var out = [];
+    for (var n = 1; n <= 4; n++) out.push({ v: n, t: YEAR_NAMES[n] });
+    return options(out, selected);
+  }
+  function termList(selected) {
+    return options([{ v: 1, t: TERM_NAMES[1] }, { v: 2, t: TERM_NAMES[2] }], selected);
+  }
+  function subjList(facId, year, term, selected) {
+    var subs = subjectsOf(facId, year, term);
+    if (!subs.length) return '<option value="">مفيش مواد في الترم ده — ضيفها من تحت</option>';
+    return options(subs.map(function (s) {
+      return { v: s.id, t: s.name + (s.track ? " · " + s.track : "") };
+    }), selected);
+  }
+
+  function materialLabel(m) {
+    var sub = subjectById(m.subject_id);
+    if (!sub) return "—";
+    var f = facById(sub.faculty_id);
+    var u = f ? uniOf(f) : null;
+    return [u ? u.name : "", f ? f.name : "", YEAR_NAMES[sub.year], TERM_NAMES[sub.term], sub.name].filter(Boolean).join(" · ");
   }
 
   function contentList() {
-    if (!S.slots.length) return '<p class="empty-note">لسه مفيش حاجة مرفوعة. أول ملف ترفعه هيظهر هنا وفي صفحة المادة.</p>';
-    return '<div class="admin-list">' + S.slots.map(function (it) {
+    if (!S.materials.length) return '<p class="empty-note">لسه مفيش حاجة مرفوعة. أول ملف ترفعه هيظهر هنا وفي صفحة المادة.</p>';
+    return '<div class="admin-list">' + S.materials.map(function (it) {
       return (
         '<div class="admin-item">' +
-          '<div class="info"><b>' + esc(it.title) + "</b><small>" + esc(labelFor(it.year, it.subject)) + " · " + (it.tab === "videos" ? "الشرح" : "الملفات") + "</small></div>" +
+          '<div class="info"><b>' + esc(it.title) + "</b><small>" + esc(materialLabel(it)) + " · " + (it.tab === "videos" ? "الشرح" : "الملفات") + "</small></div>" +
           '<span class="badge">' + (it.kind === "video" ? "فيديو" : "ملف") + "</span>" +
           '<button class="del" data-del="' + esc(it.id) + '">حذف</button>' +
         "</div>"
@@ -39,11 +60,15 @@
 
   function renderAdmin(host, parts) {
     if (parts && parts[0] === "u" && parts[1]) return renderUserDetail(host, parts[1]);
+
     var colors = S.settings.colors || {};
     var swatches = COLOR_KEYS.map(function (k, i) {
       var v = colors[k] || DEFAULTS[k];
       return '<div class="swatch"><input type="color" id="col-' + k + '" value="' + esc(v) + '"><label>' + COLOR_LABELS[i] + "</label></div>";
     }).join("");
+
+    var firstUni = S.universities.length ? S.universities[0].id : "";
+    var firstFac = firstUni ? (facultiesOf(firstUni)[0] || {}).id || "" : "";
 
     host.innerHTML =
       '<div class="wrap">' +
@@ -54,13 +79,58 @@
           "<h2>ارفع ملف أو فيديو</h2>" +
           '<p class="msg" id="upMsg"></p>' +
           '<form id="upForm">' +
-            '<label class="field"><span>المادة</span><select class="input" id="upSubject">' + subjectSelect("") + "</select></label>" +
+            '<label class="field"><span>الجامعة</span><select class="input" id="upUni">' + uniList(firstUni) + "</select></label>" +
+            '<label class="field"><span>الكلية</span><select class="input" id="upFac">' + facList(firstUni, firstFac) + "</select></label>" +
+            '<div class="grid2">' +
+              '<label class="field"><span>السنة</span><select class="input" id="upYear">' + yearList(1) + "</select></label>" +
+              '<label class="field"><span>الترم</span><select class="input" id="upTerm">' + termList(1) + "</select></label>" +
+            "</div>" +
+            '<label class="field"><span>المادة</span><select class="input" id="upSubject">' + subjList(firstFac, 1, 1, "") + "</select></label>" +
             '<label class="field"><span>القسم</span><select class="input" id="upTab">' +
               '<option value="files">الملفات</option><option value="videos">الشرح</option></select></label>' +
             '<label class="field"><span>العنوان اللي هيظهر للطالب</span><input class="input" id="upTitle" placeholder="مثال: ملخص الفصل الأول"></label>' +
             '<label class="field"><span>سطر توضيحي (اختياري)</span><input class="input" id="upNote" placeholder="مثال: ١٢ صفحة PDF"></label>' +
             '<label class="field"><span>الملف (PDF أو صورة أو فيديو، لحد ٥٠ ميجا)</span><input class="input" id="upFile" type="file"></label>' +
             '<button class="btn" type="submit" id="upBtn">ارفع</button>' +
+          "</form>" +
+        "</div>" +
+
+        '<div class="panel">' +
+          "<h2>أضف مادة</h2>" +
+          '<p class="msg" id="subMsg"></p>' +
+          '<form id="subForm">' +
+            '<label class="field"><span>الجامعة</span><select class="input" id="sbUni">' + uniList(firstUni) + "</select></label>" +
+            '<label class="field"><span>الكلية</span><select class="input" id="sbFac">' + facList(firstUni, firstFac) + "</select></label>" +
+            '<div class="grid2">' +
+              '<label class="field"><span>السنة</span><select class="input" id="sbYear">' + yearList(1) + "</select></label>" +
+              '<label class="field"><span>الترم</span><select class="input" id="sbTerm">' + termList(1) + "</select></label>" +
+            "</div>" +
+            '<label class="field"><span>اسم المادة</span><input class="input" id="sbName" placeholder="مثال: مبادئ الاقتصاد"></label>' +
+            '<label class="field"><span>المسار / التخصص (اختياري)</span><input class="input" id="sbTrack" placeholder="مثال: مسار المحاسبة"></label>' +
+            '<button class="btn ghost" type="submit" id="sbBtn">أضف المادة</button>' +
+          "</form>" +
+        "</div>" +
+
+        '<div class="panel">' +
+          "<h2>أضف جامعة</h2>" +
+          '<p class="msg" id="uniMsg"></p>' +
+          '<form id="uniForm">' +
+            '<label class="field"><span>اسم الجامعة</span><input class="input" id="unName" placeholder="مثال: جامعة بنها"></label>' +
+            '<div class="grid2">' +
+              '<label class="field"><span>حرفان للشعار</span><input class="input" id="unMono" maxlength="3" placeholder="BU" dir="ltr"></label>' +
+              '<label class="field"><span>الرابط (اختياري)</span><input class="input" id="unSlug" placeholder="banha" dir="ltr"></label>' +
+            "</div>" +
+            '<button class="btn ghost" type="submit" id="unBtn">أضف الجامعة</button>' +
+          "</form>" +
+        "</div>" +
+
+        '<div class="panel">' +
+          "<h2>أضف كلية</h2>" +
+          '<p class="msg" id="facMsg"></p>' +
+          '<form id="facForm">' +
+            '<label class="field"><span>الجامعة</span><select class="input" id="fcUni">' + uniList(firstUni) + "</select></label>" +
+            '<label class="field"><span>اسم الكلية</span><input class="input" id="fcName" placeholder="مثال: كلية الحقوق"></label>' +
+            '<button class="btn ghost" type="submit" id="fcBtn">أضف الكلية</button>' +
           "</form>" +
         "</div>" +
 
@@ -92,31 +162,65 @@
           '<button class="btn ghost" id="adminOut">خروج</button>' +
         "</div>" +
 
-        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>لوحة التحكم</span><span>كلية التجارة</span></div></footer>' +
+        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>لوحة التحكم</span><span>' + esc(SITE_NAME) + "</span></div></footer>" +
       "</div>";
-    document.title = "لوحة التحكم — مواد كلية التجارة جامعة القاهرة";
+    document.title = "لوحة التحكم — " + SITE_NAME;
 
-    var upMsg = document.getElementById("upMsg");
-    document.getElementById("upForm").addEventListener("submit", function (e) {
+    wireAdmin(host);
+  }
+
+  function wireAdmin(host) {
+    function $(id) { return document.getElementById(id); }
+
+    /* ---- cascades ---- */
+    function rebuildFac(uniSel, facSel, keep) {
+      var facs = facultiesOf($(uniSel).value);
+      $(facSel).innerHTML = facs.map(function (f) {
+        return '<option value="' + esc(f.id) + '">' + esc(f.name) + "</option>";
+      }).join("");
+      if (keep) $(facSel).value = keep;
+      return $(facSel).value;
+    }
+    function rebuildSubjects() {
+      var facId = $("upFac").value;
+      var year = Number($("upYear").value);
+      var term = Number($("upTerm").value);
+      $("upSubject").innerHTML = subjList(facId, year, term, "");
+    }
+
+    $("upUni").addEventListener("change", function () {
+      rebuildFac("upUni", "upFac");
+      rebuildSubjects();
+    });
+    $("upFac").addEventListener("change", rebuildSubjects);
+    $("upYear").addEventListener("change", rebuildSubjects);
+    $("upTerm").addEventListener("change", rebuildSubjects);
+
+    $("sbUni").addEventListener("change", function () { rebuildFac("sbUni", "sbFac"); });
+    $("fcUni").addEventListener("change", function () {});
+
+    /* ---- upload ---- */
+    $("upForm").addEventListener("submit", function (e) {
       e.preventDefault();
-      var file = document.getElementById("upFile").files[0];
-      var title = document.getElementById("upTitle").value.trim();
-      var note = document.getElementById("upNote").value.trim();
-      var sel = document.getElementById("upSubject").value;
-      var tab = document.getElementById("upTab").value;
-      var btn = document.getElementById("upBtn");
+      var upMsg = $("upMsg");
+      var file = $("upFile").files[0];
+      var title = $("upTitle").value.trim();
+      var note = $("upNote").value.trim();
+      var facId = $("upFac").value;
+      var year = Number($("upYear").value);
+      var term = Number($("upTerm").value);
+      var subjectId = $("upSubject").value;
+      var tab = $("upTab").value;
+      var btn = $("upBtn");
 
       upMsg.className = "msg";
-      if (!sel) { upMsg.className = "msg err"; upMsg.textContent = "اختار المادة."; return; }
+      if (!subjectId) { upMsg.className = "msg err"; upMsg.textContent = "ضيف المادة الأول من خانة «أضف مادة» تحت."; return; }
       if (!file) { upMsg.className = "msg err"; upMsg.textContent = "اختار الملف الأول."; return; }
       if (file.size > 50 * 1024 * 1024) { upMsg.className = "msg err"; upMsg.textContent = "الملف أكبر من ٥٠ ميجا. اضغط الفيديو أو قسّمه."; return; }
       if (!title) title = file.name.replace(/\.[^.]+$/, "");
 
-      var parts = sel.split("|");
-      var year = Number(parts[0]);
-      var subject = parts.slice(1).join("|");
       var kind = /^video\//.test(file.type) || /\.(mp4|webm|mov|m4v)$/i.test(file.name) ? "video" : "file";
-      var path = year + "/" + subject.replace(/\//g, "-") + "/" + tab + "/" + Date.now() + "-" + safeName(file.name);
+      var path = facId + "/" + year + "/" + term + "/" + subjectId + "/" + tab + "/" + Date.now() + "-" + safeName(file.name);
 
       btn.disabled = true;
       btn.textContent = "بيترفع… 0%";
@@ -130,8 +234,8 @@
         }
       }).then(function (res) {
         if (res.error) throw res.error;
-        return S.db.from("slots").insert({
-          year: year, subject: subject, tab: tab, title: title, note: note || null,
+        return S.db.from("materials").insert({
+          subject_id: subjectId, tab: tab, title: title, note: note || null,
           kind: kind, storage_path: path, url: null, mime: file.type || null, size_bytes: file.size
         });
       }).then(function (res) {
@@ -153,19 +257,108 @@
       });
     });
 
-    document.getElementById("contentList").addEventListener("click", function (e) {
+    /* ---- add subject ---- */
+    $("subForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = $("subMsg");
+      var facId = $("sbFac").value;
+      var year = Number($("sbYear").value);
+      var term = Number($("sbTerm").value);
+      var name = $("sbName").value.trim();
+      var track = $("sbTrack").value.trim();
+      var btn = $("sbBtn");
+      msg.className = "msg";
+      if (!facId) { msg.className = "msg err"; msg.textContent = "اختار الكلية الأول."; return; }
+      if (name.length < 2) { msg.className = "msg err"; msg.textContent = "اكتب اسم المادة."; return; }
+      btn.disabled = true;
+      btn.textContent = "بيتحفظ…";
+      var ord = 100 + subjectsOf(facId, year, term).length;
+      S.db.from("subjects").insert({
+        faculty_id: facId, year: year, term: term, track: track || null, name: name, sort_order: ord
+      }).then(function (res) {
+        if (res && res.error) throw res.error;
+        return loadData();
+      }).then(function () {
+        toast("المادة اتضافت ✓");
+        renderAdmin(host);
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = "أضف المادة";
+        msg.className = "msg err";
+        msg.textContent = (err && err.message) || "مش قادر أضيف المادة.";
+      });
+    });
+
+    /* ---- add university ---- */
+    $("uniForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = $("uniMsg");
+      var name = $("unName").value.trim();
+      var mono = ($("unMono").value.trim() || name.slice(0, 2)).toUpperCase();
+      var slug = ($("unSlug").value.trim() || "u-" + Date.now().toString(36)).toLowerCase().replace(/[^a-z0-9-]/g, "");
+      var btn = $("unBtn");
+      msg.className = "msg";
+      if (name.length < 3) { msg.className = "msg err"; msg.textContent = "اكتب اسم الجامعة."; return; }
+      btn.disabled = true;
+      btn.textContent = "بيتحفظ…";
+      var ord = S.universities.length + 1;
+      S.db.from("universities").insert({ slug: slug, name: name, monogram: mono.slice(0, 3), sort_order: ord }).then(function (res) {
+        if (res && res.error) throw res.error;
+        return loadData();
+      }).then(function () {
+        toast("الجامعة اتضافت ✓");
+        renderAdmin(host);
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = "أضف الجامعة";
+        msg.className = "msg err";
+        msg.textContent = /duplicate|unique/i.test((err && err.message) || "")
+          ? "الرابط ده مستخدم قبل كده. غيّره."
+          : ((err && err.message) || "مش قادر أضيف الجامعة.");
+      });
+    });
+
+    /* ---- add faculty ---- */
+    $("facForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = $("facMsg");
+      var uniId = $("fcUni").value;
+      var name = $("fcName").value.trim();
+      var btn = $("fcBtn");
+      msg.className = "msg";
+      if (!uniId) { msg.className = "msg err"; msg.textContent = "اختار الجامعة."; return; }
+      if (name.length < 3) { msg.className = "msg err"; msg.textContent = "اكتب اسم الكلية."; return; }
+      btn.disabled = true;
+      btn.textContent = "بيتحفظ…";
+      var ord = facultiesOf(uniId).length + 1;
+      S.db.from("faculties").insert({ university_id: uniId, name: name, sort_order: ord }).then(function (res) {
+        if (res && res.error) throw res.error;
+        return loadData();
+      }).then(function () {
+        toast("الكلية اتضافت ✓");
+        renderAdmin(host);
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = "أضف الكلية";
+        msg.className = "msg err";
+        msg.textContent = (err && err.message) || "مش قادر أضيف الكلية.";
+      });
+    });
+
+    /* ---- delete content ---- */
+    $("contentList").addEventListener("click", function (e) {
       var btn = e.target.closest("[data-del]");
       if (!btn) return;
       var id = btn.getAttribute("data-del");
       if (!confirm("تحذف العنصر ده؟")) return;
       btn.textContent = "…";
-      var item = S.slots.filter(function (s) { return s.id === id; })[0];
+      var item = S.materials.filter(function (m) { return m.id === id; })[0];
       var chain = Promise.resolve();
       if (item && item.storage_path) {
         chain = S.db.storage.from("materials").remove([item.storage_path]).then(function () {});
       }
       chain.then(function () {
-        return S.db.from("slots").delete().eq("id", id);
+        return S.db.from("materials").delete().eq("id", id);
       }).then(function (res) {
         if (res && res.error) throw res.error;
         return loadData();
@@ -178,10 +371,11 @@
       });
     });
 
-    document.getElementById("colSave").addEventListener("click", function () {
-      var msg = document.getElementById("colMsg");
+    /* ---- colours ---- */
+    $("colSave").addEventListener("click", function () {
+      var msg = $("colMsg");
       var colors2 = {};
-      COLOR_KEYS.forEach(function (k) { colors2[k] = document.getElementById("col-" + k).value; });
+      COLOR_KEYS.forEach(function (k) { colors2[k] = $("col-" + k).value; });
       msg.className = "msg";
       S.db.from("site_settings").update({ colors: colors2, updated_at: new Date().toISOString() }).eq("id", 1).then(function (res) {
         if (res.error) throw res.error;
@@ -195,31 +389,31 @@
       });
     });
 
-    /* --- users --- */
+    /* ---- users ---- */
     (function loadUsers() {
-      var note = document.getElementById("usersNote");
-      var box = document.getElementById("usersList");
+      var note = $("usersNote");
+      var box = $("usersList");
       S.db.rpc("admin_users").then(function (res) {
         if (res.error) throw res.error;
         var rows = res.data || [];
-        var cnt = document.getElementById("usersCount");
-        if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? " حساب" : " حساب");
+        var cnt = $("usersCount");
+        if (cnt) cnt.textContent = rows.length + " حساب";
         note.textContent = rows.length ? "كل اللي سجلوا في الموقع" : "لسه مفيش حسابات.";
         if (!rows.length) return;
         var renderRows = function (list) {
           if (!list.length) { box.innerHTML = '<p class="empty-note">مفيش حد بالرقم ده.</p>'; return; }
           box.innerHTML = '<div class="admin-list">' + list.map(function (u) {
-          var pretty = prettyPhone(u.phone);
-          var when = prettyDate(u.created_at);
-          return '<a class="admin-item link" href="#/admin/u/' + esc(u.id) + '">' +
-            '<div class="info"><b>' + esc(u.name || "من غير اسم") + '</b><small dir="ltr">' + esc(pretty) + " · سجل " + esc(when) + "</small></div>" +
-            '<span class="badge">' + (u.opens || 0) + " فتح</span>" +
-            (S.session && S.session.user && u.id === S.session.user.id ? '<span class="badge">إنت</span>' : "") +
-            '<span class="chev">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' + "</span></a>";
+            var pretty = prettyPhone(u.phone);
+            var when = prettyDate(u.created_at);
+            return '<a class="admin-item link" href="#/admin/u/' + esc(u.id) + '">' +
+              '<div class="info"><b>' + esc(u.name || "من غير اسم") + '</b><small dir="ltr">' + esc(pretty) + " · سجل " + esc(when) + "</small></div>" +
+              '<span class="badge">' + (u.opens || 0) + " فتح</span>" +
+              (S.session && S.session.user && u.id === S.session.user.id ? '<span class="badge">إنت</span>' : "") +
+              '<span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></span></a>';
           }).join("") + "</div>";
         };
         renderRows(rows);
-        var search = document.getElementById("userSearch");
+        var search = $("userSearch");
         if (search) search.addEventListener("input", function () {
           var q = search.value.replace(/[^\d]/g, "");
           var t = search.value.trim();
@@ -235,7 +429,7 @@
       });
     })();
 
-    document.getElementById("adminOut").addEventListener("click", function () {
+    $("adminOut").addEventListener("click", function () {
       authSignOut().then(function () {
         S.session = null;
         location.hash = "#/";

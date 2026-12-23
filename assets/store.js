@@ -4,7 +4,11 @@ var S = {
   session: null,
   settings: { admin_id: null, colors: {} },
   profileName: "",
-  slots: [],
+  universities: [],
+  faculties: [],
+  subjects: [],
+  terms: [],
+  materials: [],
   loaded: false
 };
 
@@ -42,7 +46,7 @@ function isValidPhone(raw) {
   return /^20(1[0125]\d{8})$/.test(phoneDigits(raw));
 }
 
-/* رقم الموبايل -> إيميل داخلي (المستخدم مش بيشوفه) */
+/* رقم الموبايل -> ايميل داخلي (المستخدم مش بيشوفه) */
 function phoneEmail(raw) {
   return phoneDigits(raw) + "@" + PHONE_MAIL_DOMAIN;
 }
@@ -56,34 +60,100 @@ function loadData() {
   if (!S.db) return Promise.resolve();
   var jobs = [
     S.db.from("site_settings").select("admin_id,colors").eq("id", 1).maybeSingle(),
-    S.db.from("slots").select("id,year,subject,tab,title,note,kind,storage_path,url,mime,created_at").order("created_at", { ascending: true })
+    S.db.from("universities").select("id,slug,name,monogram,sort_order").order("sort_order", { ascending: true }),
+    S.db.from("faculties").select("id,university_id,name,sort_order").order("sort_order", { ascending: true }),
+    S.db.from("subjects").select("id,faculty_id,year,term,track,name,sort_order").order("sort_order", { ascending: true }),
+    S.db.from("term_meta").select("faculty_id,year,term,schedule_year,note,source"),
+    S.db.from("materials").select("id,subject_id,tab,title,note,kind,storage_path,url,mime,created_at").order("created_at", { ascending: true })
   ];
   return Promise.all(jobs).then(function (res) {
-    var st = res[0], sl = res[1];
+    var st = res[0];
     if (st && st.data) S.settings = { admin_id: st.data.admin_id || null, colors: st.data.colors || {} };
-    if (sl && sl.data) S.slots = sl.data;
+    S.universities = (res[1] && res[1].data) || [];
+    S.faculties = (res[2] && res[2].data) || [];
+    S.subjects = (res[3] && res[3].data) || [];
+    S.terms = (res[4] && res[4].data) || [];
+    S.materials = (res[5] && res[5].data) || [];
     S.loaded = true;
     applyColors(S.settings.colors);
     var prof = S.session ? loadProfile() : Promise.resolve();
-    var paths = S.slots.map(function (x) { return x.storage_path; }).filter(Boolean);
-    if (!paths.length) return prof;
-    return S.db.storage.from("materials").createSignedUrls(paths, 3600).then(function (r) {
-      if (!r || !r.data) return;
-      var map = {};
-      r.data.forEach(function (x) { if (x && x.path && x.signedUrl) map[x.path] = x.signedUrl; });
-      S.slots.forEach(function (x) {
-        if (x.storage_path && map[x.storage_path]) x.url = map[x.storage_path];
-      });
-    });
+    return prof.then(signUrls);
   }).catch(function () {
     S.loaded = true;
   });
 }
 
-function slotsFor(year, subjectId, tab) {
-  return S.slots.filter(function (s) {
-    return Number(s.year) === Number(year) && s.subject === subjectId && s.tab === tab;
+/* روابط الملفات بتتولد للطلبة المسجلين بس — الباسكت نفسه مقفول */
+function signUrls() {
+  if (!S.session) {
+    S.materials.forEach(function (m) { m.url = null; });
+    return Promise.resolve();
+  }
+  var paths = S.materials.map(function (m) { return m.storage_path; }).filter(Boolean);
+  if (!paths.length) return Promise.resolve();
+  var chunks = [];
+  for (var i = 0; i < paths.length; i += 50) chunks.push(paths.slice(i, i + 50));
+  return Promise.all(chunks.map(function (c) {
+    return S.db.storage.from("materials").createSignedUrls(c, 3600).then(function (r) {
+      return (r && r.data) || [];
+    }).catch(function () { return []; });
+  })).then(function (lists) {
+    var map = {};
+    lists.forEach(function (list) {
+      list.forEach(function (x) { if (x && x.path && x.signedUrl) map[x.path] = x.signedUrl; });
+    });
+    S.materials.forEach(function (m) {
+      if (m.storage_path && map[m.storage_path]) m.url = map[m.storage_path];
+    });
   });
+}
+
+/* ---------- lookups ---------- */
+function uniBySlug(slug) {
+  for (var i = 0; i < S.universities.length; i++) if (S.universities[i].slug === slug) return S.universities[i];
+  return null;
+}
+function facById(id) {
+  for (var i = 0; i < S.faculties.length; i++) if (S.faculties[i].id === id) return S.faculties[i];
+  return null;
+}
+function uniOf(fac) {
+  if (!fac) return null;
+  for (var i = 0; i < S.universities.length; i++) if (S.universities[i].id === fac.university_id) return S.universities[i];
+  return null;
+}
+function facultiesOf(uniId) {
+  return S.faculties.filter(function (f) { return f.university_id === uniId; });
+}
+function subjectById(id) {
+  for (var i = 0; i < S.subjects.length; i++) if (S.subjects[i].id === id) return S.subjects[i];
+  return null;
+}
+function subjectsOf(facId, year, term) {
+  return S.subjects.filter(function (s) {
+    if (s.faculty_id !== facId) return false;
+    if (year && Number(s.year) !== Number(year)) return false;
+    if (term && Number(s.term) !== Number(term)) return false;
+    return true;
+  });
+}
+function materialsOf(subjectId, tab) {
+  return S.materials.filter(function (m) {
+    return m.subject_id === subjectId && m.tab === tab;
+  });
+}
+function termMeta(facId, year, term) {
+  for (var i = 0; i < S.terms.length; i++) {
+    var t = S.terms[i];
+    if (t.faculty_id === facId && Number(t.year) === Number(year) && Number(t.term) === Number(term)) return t;
+  }
+  return null;
+}
+function facultySubjectCount(facId) {
+  return subjectsOf(facId).length;
+}
+function materialCount(subjectId) {
+  return S.materials.filter(function (m) { return m.subject_id === subjectId; }).length;
 }
 
 /* ---------- colours ---------- */

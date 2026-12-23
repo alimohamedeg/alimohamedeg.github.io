@@ -291,3 +291,38 @@ body.splash-on{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
   .theme-pill .knob,.theme-pill .ic{transition:none}
 }
+
+/* university cards */
+.card.uni{padding:22px 20px 20px}
+.card.uni .mono{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;
+  border:1.5px solid color-mix(in srgb,var(--ac) 55%,var(--line));
+  font-family:var(--display);font-size:23px;font-weight:500;letter-spacing:.06em;
+  color:var(--act,var(--ac));line-height:1}
+.card.uni .name{margin-top:14px}
+.card.uni .meta{margin-top:2px}
+
+/* term page: subject groups */
+.track-lbl{display:flex;align-items:center;gap:9px;font-size:12.5px;letter-spacing:.04em;
+  color:var(--muted);font-weight:600;margin:14px 2px 2px}
+.track-lbl .dot{width:8px;height:8px;border-radius:50%;background:var(--ac);flex:0 0 auto}
+
+/* signed-out gate */
+.gate{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);
+  padding:20px 18px;margin:0 0 16px;box-shadow:var(--shadow-sm);text-align:center}
+.gate-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
+  margin:0 auto 10px;background:var(--surface-2);border:1px solid var(--line)}
+.gate-ico svg{width:21px;height:21px;stroke:var(--ink);fill:none;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+.gate b{display:block;font-size:16.5px;margin-bottom:4px}
+.gate p{margin:0 auto;font-size:13.5px;color:var(--muted);max-width:34ch;line-height:1.7}
+.gate-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.gate-btns .btn{padding:12px 10px;font-size:14.5px}
+
+.slot.locked{border-style:solid;border-color:var(--line);cursor:pointer}
+.slot.locked .t{color:var(--ink)}
+.pill.lock{display:inline-flex;align-items:center;gap:5px;background:var(--surface-2);color:var(--ink)}
+.pill.lock svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2 .field{margin-bottom:12px}
