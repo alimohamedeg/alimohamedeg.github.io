@@ -30,15 +30,15 @@ function toast(msg) {
 
 function phoneDigits(raw) {
   var d = String(raw || "").replace(/[^\d]/g, "");
-  if (d.indexOf("0020") === 0) d = d.slice(4);
-  if (d.indexOf("20") === 0 && d.length === 12) d = d.slice(2);
-  if (d.charAt(0) === "0") d = d.slice(1);
+  if (d.indexOf("00") === 0) d = d.slice(2);
+  if (d.indexOf("20") === 0 && d.length >= 12) d = d.slice(2);
+  d = d.replace(/^0+/, "");
+  if (d.length === 10) d = "20" + d;
   return d;
 }
 
 function isValidPhone(raw) {
-  var d = phoneDigits(raw);
-  return /^1[0125]\d{8}$/.test(d);
+  return /^20(1[0125]\d{8})$/.test(phoneDigits(raw));
 }
 
 /* رقم الموبايل -> إيميل داخلي (المستخدم مش بيشوفه) */
