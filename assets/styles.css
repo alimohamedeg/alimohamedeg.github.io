@@ -1,7 +1,7 @@
 /* AM — مواد كلية التجارة جامعة القاهرة. Hand-written, no framework. */
 :root{
-  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F5F5F7;
-  --ink:#111113; --muted:#5E5E66; --line:#E6E6EA;
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#FFFFFF;
+  --ink:#000000; --muted:#000000; --line:#E6E6EA;
   --shadow:0 12px 34px rgba(0,0,0,.08);
   --shadow-sm:0 4px 14px rgba(0,0,0,.05);
   --r:22px; --r-sm:14px;
