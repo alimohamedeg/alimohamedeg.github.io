@@ -482,7 +482,7 @@
       document.body.classList.remove("splash-on");
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
     }
-    setTimeout(done, reduced ? 260 : 1250);
+    setTimeout(done, reduced ? 300 : 1500);
     el.addEventListener("click", done);
     document.addEventListener("keydown", done, { once: true });
     document.addEventListener("touchstart", done, { once: true, passive: true });

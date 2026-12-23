@@ -234,9 +234,9 @@ body.splash-on{overflow:hidden}
 .splash{position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;place-items:center;
   opacity:1;transition:opacity .4s ease}
 .splash.done{opacity:0;pointer-events:none}
-.splash-grid{display:grid;gap:6px;width:min(58vw,220px);aspect-ratio:15/5}
+.splash-grid{display:grid;gap:7px;width:min(76vw,330px);aspect-ratio:15/5}
 .splash-grid .blank{visibility:hidden}
-.splash-grid .cube{background:var(--ink);border-radius:2px;opacity:0;
+.splash-grid .cube{background:var(--ink);border-radius:3px;opacity:0;
   animation:cube-in .5s cubic-bezier(.2,.8,.2,1) forwards}
 .splash.static .cube{opacity:1;animation:none}
 @keyframes cube-in{
