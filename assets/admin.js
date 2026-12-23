@@ -21,12 +21,24 @@
   function facList(uniId, selected) {
     return options(facultiesOf(uniId).map(function (f) { return { v: f.id, t: f.name }; }), selected);
   }
-  function yearList(facId, selected) {
+  function adminScope(facId, deptId) {
+    var d = deptId ? deptById(deptId) : null;
+    if (d) return { from: Number(d.years_from) || 1, count: (d.year_count == null ? 4 : Number(d.year_count)), prep: !!d.prep_first };
     var f = facById(facId);
-    var n = Math.max(facYears(f), 1);
+    return { from: 1, count: facYears(f), prep: isPrepFirst(f) };
+  }
+  function yearListFor(facId, deptId, selected) {
+    var sc = adminScope(facId, deptId);
     var out = [];
-    for (var y = 1; y <= n; y++) out.push({ v: y, t: yearLabel(f, y) });
+    for (var y = sc.from; y < sc.from + Math.max(sc.count, 1); y++) {
+      out.push({ v: y, t: (y === sc.from && sc.prep) ? "سنة إعدادية" : (YEAR_NAMES[y] || ("سنة " + y)) });
+    }
     return options(out, selected);
+  }
+  function deptList(facId, selected) {
+    var deps = departmentsOf(facId);
+    if (!deps.length) return '<option value="">مفيش أقسام في الكلية دي</option>';
+    return options(deps.map(function (d) { return { v: d.id, t: d.name }; }), selected);
   }
   function countOptions(selected) {
     return options([
@@ -39,8 +51,9 @@
   function termList(selected) {
     return options([{ v: 1, t: TERM_NAMES[1] }, { v: 2, t: TERM_NAMES[2] }], selected);
   }
-  function subjList(facId, year, term, selected) {
-    var subs = subjectsOf(facId, year, term);
+  function subjList(facId, deptId, year, term, selected) {
+    var scope = deptId ? { kind: "d", id: deptId } : { kind: "f", id: facId };
+    var subs = subjectsIn(scope, year, term);
     if (!subs.length) return '<option value="">مفيش مواد في الترم ده — ضيفها من تحت</option>';
     return options(subs.map(function (s) {
       return { v: s.id, t: s.name + (s.track ? " · " + s.track : "") };
@@ -52,7 +65,10 @@
     if (!sub) return "—";
     var f = facById(sub.faculty_id);
     var u = f ? uniOf(f) : null;
-    return [u ? u.name : "", f ? f.name : "", yearLabel(f, sub.year), TERM_NAMES[sub.term], sub.name].filter(Boolean).join(" · ");
+    var dep = sub.department_id ? deptById(sub.department_id) : null;
+    var sc = adminScope(sub.faculty_id, sub.department_id || "");
+    var yl = (Number(sub.year) === sc.from && sc.prep) ? "سنة إعدادية" : (YEAR_NAMES[sub.year] || ("سنة " + sub.year));
+    return [u ? u.name : "", f ? f.name : "", dep ? dep.name : "", yl, TERM_NAMES[sub.term], sub.name].filter(Boolean).join(" · ");
   }
 
   function contentList() {
@@ -91,8 +107,9 @@
           '<form id="upForm">' +
             '<label class="field"><span>الجامعة</span><select class="input" id="upUni">' + uniList(firstUni) + "</select></label>" +
             '<label class="field"><span>الكلية</span><select class="input" id="upFac">' + facList(firstUni, firstFac) + "</select></label>" +
+            '<label class="field"><span>القسم</span><select class="input" id="upDept">' + deptList(firstFac, "") + "</select></label>" +
             '<div class="grid2">' +
-              '<label class="field"><span>السنة</span><select class="input" id="upYear">' + yearList(firstFac, 1) + "</select></label>" +
+              '<label class="field"><span>السنة</span><select class="input" id="upYear">' + yearListFor(firstFac, "", 1) + "</select></label>" +
               '<label class="field"><span>الترم</span><select class="input" id="upTerm">' + termList(1) + "</select></label>" +
             "</div>" +
             '<label class="field"><span>المادة</span><select class="input" id="upSubject">' + subjList(firstFac, 1, 1, "") + "</select></label>" +
@@ -111,8 +128,9 @@
           '<form id="subForm">' +
             '<label class="field"><span>الجامعة</span><select class="input" id="sbUni">' + uniList(firstUni) + "</select></label>" +
             '<label class="field"><span>الكلية</span><select class="input" id="sbFac">' + facList(firstUni, firstFac) + "</select></label>" +
+            '<label class="field"><span>القسم</span><select class="input" id="sbDept">' + deptList(firstFac, "") + "</select></label>" +
             '<div class="grid2">' +
-              '<label class="field"><span>السنة</span><select class="input" id="sbYear">' + yearList(firstFac, 1) + "</select></label>" +
+              '<label class="field"><span>السنة</span><select class="input" id="sbYear">' + yearListFor(firstFac, "", 1) + "</select></label>" +
               '<label class="field"><span>الترم</span><select class="input" id="sbTerm">' + termList(1) + "</select></label>" +
             "</div>" +
             '<label class="field"><span>اسم المادة</span><input class="input" id="sbName" placeholder="مثال: مبادئ الاقتصاد"></label>' +
@@ -163,6 +181,23 @@
         "</div>" +
 
         '<div class="panel">' +
+          "<h2>الأقسام</h2>" +
+          '<p class="msg" id="dpMsg"></p>' +
+          '<form id="dpForm">' +
+            '<label class="field"><span>الجامعة</span><select class="input" id="dpUni">' + uniList(firstUni) + "</select></label>" +
+            '<label class="field"><span>الكلية</span><select class="input" id="dpFac">' + facList(firstUni, firstFac) + "</select></label>" +
+            '<label class="field"><span>القسم</span><select class="input" id="dpSel"><option value="">قسم جديد</option>' + deptList(firstFac, "") + "</select></label>" +
+            '<label class="field"><span>اسم القسم</span><input class="input" id="dpName" placeholder="مثال: برنامج هندسة الإنتاج"></label>' +
+            '<div class="grid2">' +
+              '<label class="field"><span>عدد سنوات القسم</span><select class="input" id="dpCount">' + countOptions(4) + "</select></label>" +
+              '<label class="field"><span>يبدأ من سنة رقم</span><select class="input" id="dpFrom">' + options([{v:1,t:"1"},{v:2,t:"2"},{v:3,t:"3"},{v:4,t:"4"},{v:5,t:"5"},{v:6,t:"6"}], 1) + "</select></label>" +
+            "</div>" +
+            '<label class="field"><span>أول سنة إعدادية؟</span><span class="chkrow"><input type="checkbox" id="dpPrep"><em>سنة إعدادية</em></span></label>' +
+            '<button class="btn ghost" type="submit" id="dpBtn">احفظ القسم</button>' +
+          "</form>" +
+        "</div>" +
+
+        '<div class="panel">' +
           "<h2>ألوان الموقع</h2>" +
           '<p class="msg" id="colMsg"></p>' +
           '<div class="swatches">' + swatches + "</div>" +
@@ -209,18 +244,23 @@
       if (keep) $(facSel).value = keep;
       return $(facSel).value;
     }
-    function syncYears(yearSel, facSel) {
+    function syncYears(yearSel, facSel, deptSel) {
       var facId = $(facSel).value;
+      var deptId = deptSel ? $(deptSel).value : "";
       var prev = $(yearSel).value || "1";
-      $(yearSel).innerHTML = yearList(facId, prev);
+      $(yearSel).innerHTML = yearListFor(facId, deptId, prev);
       if (!$(yearSel).value) $(yearSel).value = "1";
     }
+    function rebuildDepts(facSel, deptSel) {
+      $(deptSel).innerHTML = deptList($(facSel).value, "");
+    }
     function rebuildSubjects() {
-      syncYears("upYear", "upFac");
+      syncYears("upYear", "upFac", "upDept");
       var facId = $("upFac").value;
+      var deptId = $("upDept").value;
       var year = Number($("upYear").value);
       var term = Number($("upTerm").value);
-      $("upSubject").innerHTML = subjList(facId, year, term, "");
+      $("upSubject").innerHTML = subjList(facId, deptId, year, term, "");
     }
 
     function loadYears() {
@@ -232,17 +272,46 @@
 
     $("upUni").addEventListener("change", function () {
       rebuildFac("upUni", "upFac");
+      rebuildDepts("upFac", "upDept");
       rebuildSubjects();
     });
-    $("upFac").addEventListener("change", rebuildSubjects);
+    $("upFac").addEventListener("change", function () {
+      rebuildDepts("upFac", "upDept");
+      rebuildSubjects();
+    });
+    $("upDept").addEventListener("change", rebuildSubjects);
     $("upYear").addEventListener("change", rebuildSubjects);
     $("upTerm").addEventListener("change", rebuildSubjects);
 
     $("sbUni").addEventListener("change", function () {
       rebuildFac("sbUni", "sbFac");
-      syncYears("sbYear", "sbFac");
+      rebuildDepts("sbFac", "sbDept");
+      syncYears("sbYear", "sbFac", "sbDept");
     });
-    $("sbFac").addEventListener("change", function () { syncYears("sbYear", "sbFac"); });
+    $("sbFac").addEventListener("change", function () {
+      rebuildDepts("sbFac", "sbDept");
+      syncYears("sbYear", "sbFac", "sbDept");
+    });
+    $("sbDept").addEventListener("change", function () { syncYears("sbYear", "sbFac", "sbDept"); });
+
+    function loadDeptForm() {
+      var d = $("dpSel").value ? deptById($("dpSel").value) : null;
+      $("dpName").value = d ? d.name : "";
+      $("dpCount").value = d ? String(d.year_count == null ? 4 : Number(d.year_count)) : "4";
+      $("dpFrom").value = d ? String(Number(d.years_from) || 1) : "1";
+      $("dpPrep").checked = d ? !!d.prep_first : false;
+    }
+    function rebuildDeptSel() {
+      $("dpSel").innerHTML = '<option value="">قسم جديد</option>' + deptList($("dpFac").value, "");
+      loadDeptForm();
+    }
+    $("dpUni").addEventListener("change", function () {
+      rebuildFac("dpUni", "dpFac");
+      rebuildDeptSel();
+    });
+    $("dpFac").addEventListener("change", rebuildDeptSel);
+    $("dpSel").addEventListener("change", loadDeptForm);
+    loadDeptForm();
     $("yrUni").addEventListener("change", function () {
       rebuildFac("yrUni", "yrFac");
       loadYears();
@@ -314,6 +383,7 @@
       e.preventDefault();
       var msg = $("subMsg");
       var facId = $("sbFac").value;
+      var deptId = $("sbDept").value;
       var year = Number($("sbYear").value);
       var term = Number($("sbTerm").value);
       var name = $("sbName").value.trim();
@@ -324,9 +394,10 @@
       if (name.length < 2) { msg.className = "msg err"; msg.textContent = "اكتب اسم المادة."; return; }
       btn.disabled = true;
       btn.textContent = "بيتحفظ…";
-      var ord = 100 + subjectsOf(facId, year, term).length;
+      var scope = deptId ? { kind: "d", id: deptId } : { kind: "f", id: facId };
+      var ord = 100 + subjectsIn(scope, year, term).length;
       S.db.from("subjects").insert({
-        faculty_id: facId, year: year, term: term, track: track || null, name: name, sort_order: ord
+        faculty_id: facId, department_id: deptId || null, year: year, term: term, track: track || null, name: name, sort_order: ord
       }).then(function (res) {
         if (res && res.error) throw res.error;
         return loadData();
@@ -338,6 +409,42 @@
         btn.textContent = "أضف المادة";
         msg.className = "msg err";
         msg.textContent = (err && err.message) || "مش قادر أضيف المادة.";
+      });
+    });
+
+    /* ---- save department ---- */
+    $("dpForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = $("dpMsg");
+      var facId = $("dpFac").value;
+      var deptId = $("dpSel").value;
+      var name = $("dpName").value.trim();
+      var count = Number($("dpCount").value);
+      var from = Number($("dpFrom").value) || 1;
+      var prep = $("dpPrep").checked && count > 0;
+      var btn = $("dpBtn");
+      msg.className = "msg";
+      if (!facId) { msg.className = "msg err"; msg.textContent = "اختار الكلية."; return; }
+      if (name.length < 3) { msg.className = "msg err"; msg.textContent = "اكتب اسم القسم."; return; }
+      btn.disabled = true;
+      btn.textContent = "بيتحفظ…";
+      var row = { faculty_id: facId, name: name, year_count: count, years_from: from, prep_first: prep };
+      var job = deptId
+        ? S.db.from("departments").update(row).eq("id", deptId)
+        : S.db.from("departments").insert(row);
+      job.then(function (res) {
+        if (res && res.error) throw res.error;
+        return loadData();
+      }).then(function () {
+        toast(deptId ? "القسم اتعدّل ✓" : "القسم اتضاف ✓");
+        renderAdmin(host);
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = "احفظ القسم";
+        msg.className = "msg err";
+        msg.textContent = /duplicate|unique/i.test((err && err.message) || "")
+          ? "فيه قسم بالاسم ده في الكلية دي بالفعل."
+          : ((err && err.message) || "مش قادر أحفظ القسم.");
       });
     });
 

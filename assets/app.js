@@ -92,36 +92,78 @@
     document.title = u.name + " — " + SITE_NAME;
   }
 
-  /* ---------- faculty: its own years (year count is per faculty) ---------- */
+  /* ---------- scopes: a faculty, or a department inside it ---------- */
+  function facScope(f) {
+    return { kind: "f", id: f.id, fac: f, from: 1, count: facYears(f), prep: isPrepFirst(f), name: f.name, base: "#/f/" + f.id };
+  }
+  function deptScope(d) {
+    var f = facById(d.faculty_id);
+    return {
+      kind: "d", id: d.id, fac: f, dept: d,
+      from: Number(d.years_from) || 1,
+      count: (d.year_count === null || d.year_count === undefined) ? 4 : Number(d.year_count),
+      prep: !!d.prep_first,
+      name: d.name,
+      base: "#/d/" + d.id
+    };
+  }
+  function scopeYears(s) {
+    var out = [];
+    for (var n = s.from; n < s.from + s.count; n++) out.push(n);
+    return out;
+  }
+  function scopeLabel(s, n) {
+    if (Number(n) === s.from && s.prep) return "سنة إعدادية";
+    return YEAR_NAMES[n] || ("سنة " + n);
+  }
+  function yearCards(s) {
+    return scopeYears(s).map(function (n, i) {
+      var cnt = subjectsIn(s, n).length;
+      return (
+        '<a class="card" href="' + esc(s.base) + "/y/" + n + '" style="--ac:' + accentFor(i) + ';--act:var(--c' + ((i % 5) + 1) + '-text)">' +
+          '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
+          '<div class="num">' + numLabel(n) + "</div>" +
+          '<div class="name">' + esc(scopeLabel(s, n)) + "</div>" +
+          '<div class="meta"><span class="ready">' + (cnt ? cnt + " مادة" : "لسه فاضي") + "</span> · ترمين</div>" +
+        "</a>"
+      );
+    }).join("");
+  }
+  function scopeBody(s) {
+    if (s.count > 0) return '<section class="cards">' + yearCards(s) + "</section>";
+    return '<p class="empty-note" style="margin-top:0">الفرع ده دراسات عليا — مفيش فيه سنوات بكالوريوس.</p>';
+  }
+
+  /* ---------- faculty: departments if it has any, else its years ---------- */
   function renderFaculty(f) {
     var u = uniOf(f);
-    var count = facYears(f);
-    var cards = "";
+    var deps = departmentsOf(f.id);
     var body;
-    if (count > 0) {
-      var list = [];
-      for (var n = 1; n <= count; n++) list.push(n);
-      cards = list.map(function (n, i) {
-        var cnt = subjectsOf(f.id, n).length;
+    var kicker = "السنوات";
+    if (deps.length) {
+      kicker = "الأقسام";
+      body = '<section class="cards">' + deps.map(function (d, i) {
+        var sc = deptScope(d);
+        var cnt = subjectsIn(sc).length;
+        var yearsTxt = sc.count === 1 ? "سنة واحدة" : (sc.count + " سنين");
         return (
-          '<a class="card" href="#/f/' + esc(f.id) + "/y/" + n + '" style="--ac:' + accentFor(i) + ';--act:var(--c' + ((i % 5) + 1) + '-text)">' +
+          '<a class="card" href="#/d/' + esc(d.id) + '" style="--ac:' + accentFor(i) + ';--act:var(--c' + ((i % 5) + 1) + '-text)">' +
             '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
-            '<div class="num">' + numLabel(n) + "</div>" +
-            '<div class="name">' + esc(yearLabel(f, n)) + "</div>" +
-            '<div class="meta"><span class="ready">' + (cnt ? cnt + " مادة" : "لسه فاضي") + "</span> · ترمين</div>" +
+            '<div class="num">' + numLabel(i + 1) + "</div>" +
+            '<div class="name">' + esc(d.name) + "</div>" +
+            '<div class="meta"><span class="ready">' + (cnt ? cnt + " مادة" : "لسه فاضي") + "</span> · " + yearsTxt + "</div>" +
           "</a>"
         );
-      }).join("");
-      body = '<section class="cards">' + cards + "</section>";
+      }).join("") + "</section>";
     } else {
-      body = '<p class="empty-note" style="margin-top:0">الكلية دي دراسات عليا — مفيش فيها سنوات بكالوريوس.</p>';
+      body = scopeBody(facScope(f));
     }
 
     app.innerHTML =
       '<div class="wrap">' +
         '<a class="back" href="#/u/' + esc(u ? u.slug : "") + '">' + ICON.arrow + esc(u ? u.name : "رجوع") + "</a>" +
         '<header class="subj-head">' +
-          '<span class="kicker" style="--ac:' + accentFor(1) + '"><span class="dot"></span>السنوات</span>' +
+          '<span class="kicker" style="--ac:' + accentFor(1) + '"><span class="dot"></span>' + kicker + "</span>" +
           "<h1>" + esc(f.name) + "</h1>" +
           (f.note ? '<p class="fac-note">' + esc(f.note) + "</p>" : "") +
         "</header>" +
@@ -131,14 +173,35 @@
     document.title = f.name + " — " + SITE_NAME;
   }
 
+  /* ---------- department: its own years ---------- */
+  function renderDept(d) {
+    var s = deptScope(d);
+    var f = s.fac;
+    var u = f ? uniOf(f) : null;
+    app.innerHTML =
+      '<div class="wrap">' +
+        '<a class="back" href="#/f/' + esc(f ? f.id : "") + '">' + ICON.arrow + esc(f ? f.name : "رجوع") + "</a>" +
+        '<header class="subj-head">' +
+          '<span class="kicker" style="--ac:' + accentFor(2) + '"><span class="dot"></span>' + esc(f ? f.name : "القسم") + "</span>" +
+          "<h1>" + esc(d.name) + "</h1>" +
+          (d.note ? '<p class="fac-note">' + esc(d.note) + "</p>" : "") +
+        "</header>" +
+        scopeBody(s) +
+        footerLine(d.name, u ? u.name : SOURCE_NOTE) +
+      "</div>";
+    document.title = d.name + " — " + SITE_NAME;
+  }
+
+
   /* ---------- year: two terms ---------- */
-  function renderYear(f, year) {
+  function renderYear(s, year) {
+    var f = s.fac;
     var u = uniOf(f);
     var cards = [1, 2].map(function (t, j) {
-      var cnt = subjectsOf(f.id, year, t).length;
+      var cnt = subjectsIn(s, year, t).length;
       var meta = termMeta(f.id, year, t);
       return (
-        '<a class="card" href="#/f/' + esc(f.id) + "/y/" + year + "/t/" + t + '" style="--ac:' + accentFor(j + 1) + ';--act:var(--c' + ((j + 2) % 5 + 1) + '-text)">' +
+        '<a class="card" href="' + esc(s.base) + "/y/" + year + "/t/" + t + '" style="--ac:' + accentFor(j + 1) + ';--act:var(--c' + ((j + 2) % 5 + 1) + '-text)">' +
           '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
           '<div class="num">' + numLabel(t) + "</div>" +
           '<div class="name">' + esc(TERM_NAMES[t]) + "</div>" +
@@ -150,38 +213,39 @@
 
     app.innerHTML =
       '<div class="wrap">' +
-        '<a class="back" href="#/f/' + esc(f.id) + '">' + ICON.arrow + esc(f.name) + "</a>" +
+        '<a class="back" href="' + esc(s.base) + '">' + ICON.arrow + esc(s.name) + "</a>" +
         '<header class="subj-head">' +
-          '<span class="kicker" style="--ac:' + accentFor(0) + '"><span class="dot"></span>' + esc(f.name) + "</span>" +
-          "<h1>" + esc(yearLabel(f, year)) + "</h1>" +
+          '<span class="kicker" style="--ac:' + accentFor(0) + '"><span class="dot"></span>' + esc(s.name) + "</span>" +
+          "<h1>" + esc(scopeLabel(s, year)) + "</h1>" +
         "</header>" +
         '<section class="cards">' + cards + "</section>" +
-        footerLine(yearLabel(f, year), u ? u.name : SOURCE_NOTE) +
+        footerLine(scopeLabel(s, year), u ? u.name : SOURCE_NOTE) +
       "</div>";
-    document.title = yearLabel(f, year) + " · " + f.name + " — " + SITE_NAME;
+    document.title = scopeLabel(s, year) + " · " + s.name + " — " + SITE_NAME;
   }
 
   /* ---------- term: subjects, grouped by track ---------- */
-  function renderTerm(f, year, term) {
-    var subs = subjectsOf(f.id, year, term);
+  function renderTerm(s, year, term) {
+    var f = s.fac;
+    var subs = subjectsIn(s, year, term);
     var meta = termMeta(f.id, year, term);
     var html = "";
 
     if (subs.length) {
       var groups = [];
       var byTrack = {};
-      subs.forEach(function (s) {
-        var k = s.track || "";
+      subs.forEach(function (x) {
+        var k = x.track || "";
         if (!byTrack[k]) { byTrack[k] = []; groups.push(k); }
-        byTrack[k].push(s);
+        byTrack[k].push(x);
       });
       groups.forEach(function (k, gi) {
         html += (k ? '<div class="track-lbl"><span class="dot" style="--ac:' + accentFor(gi) + '"></span>' + esc(k) + "</div>" : "");
-        html += '<section class="rows">' + byTrack[k].map(function (s, j) {
-          var n = materialCount(s.id);
+        html += '<section class="rows">' + byTrack[k].map(function (x, j) {
+          var n = materialCount(x.id);
           return (
-            '<a class="row" href="#/f/' + esc(f.id) + "/y/" + year + "/t/" + term + "/s/" + esc(s.id) + '" style="--ac:' + accentFor(j) + '">' +
-              '<span class="dot"></span><span class="t">' + esc(s.name) + "</span>" +
+            '<a class="row" href="' + esc(s.base) + "/y/" + year + "/t/" + term + "/s/" + esc(x.id) + '" style="--ac:' + accentFor(j) + '">' +
+              '<span class="dot"></span><span class="t">' + esc(x.name) + "</span>" +
               (n ? '<span class="n">' + n + (n === 1 ? " عنصر" : " عناصر") + "</span>" : "") +
               ICON.chev +
             "</a>"
@@ -194,9 +258,9 @@
 
     app.innerHTML =
       '<div class="wrap">' +
-        '<a class="back" href="#/f/' + esc(f.id) + "/y/" + year + '">' + ICON.arrow + esc(yearLabel(f, year)) + "</a>" +
+        '<a class="back" href="' + esc(s.base) + "/y/" + year + '">' + ICON.arrow + esc(scopeLabel(s, year)) + "</a>" +
         '<header class="subj-head">' +
-          '<span class="kicker" style="--ac:' + accentFor(term) + '"><span class="dot"></span>' + esc(f.name) + "</span>" +
+          '<span class="kicker" style="--ac:' + accentFor(term) + '"><span class="dot"></span>' + esc(s.name) + "</span>" +
           "<h1>" + esc(TERM_NAMES[term]) + "</h1>" +
           (meta && meta.schedule_year ? '<p class="empty-note" style="margin-top:0">جدول ' + esc(meta.schedule_year) + "</p>" : "") +
         "</header>" +
@@ -205,9 +269,9 @@
         (meta && meta.source
           ? '<p class="empty-note">المصدر: <a href="' + esc(meta.source) + '" target="_blank" rel="noopener" style="text-decoration:underline">جدول الكلية المنشور</a></p>'
           : "") +
-        footerLine(TERM_NAMES[term], f.name) +
+        footerLine(TERM_NAMES[term], s.name) +
       "</div>";
-    document.title = TERM_NAMES[term] + " · " + f.name + " — " + SITE_NAME;
+    document.title = TERM_NAMES[term] + " · " + s.name + " — " + SITE_NAME;
   }
 
   /* ---------- subject: files and videos (signed-in only) ---------- */
@@ -248,14 +312,15 @@
     );
   }
 
-  function renderSubject(f, sub, tab) {
+  function renderSubject(s, sub, tab) {
+    var f = s.fac;
     var isFiles = tab !== "videos";
     var list = materialsOf(sub.id, isFiles ? "files" : "videos");
     var signed = !!S.session;
     var body = list.length
       ? list.map(function (it) { return signed ? slotCard(it) : lockedCard(it); }).join("")
       : SLOT_TEMPLATES[isFiles ? "files" : "videos"].map(templateCard).join("");
-    var base = "#/f/" + esc(f.id) + "/y/" + sub.year + "/t/" + sub.term + "/s/" + esc(sub.id);
+    var base = s.base + "/y/" + sub.year + "/t/" + sub.term + "/s/" + esc(sub.id);
     var u = uniOf(f);
     if (signed) recordOpen(sub.id, sub.name);
 
@@ -273,7 +338,7 @@
 
     app.innerHTML =
       '<div class="wrap" style="--ac:' + accentFor(0) + '">' +
-        '<a class="back" href="#/f/' + esc(f.id) + "/y/" + sub.year + "/t/" + sub.term + '">' +
+        '<a class="back" href="' + s.base + "/y/" + sub.year + "/t/" + sub.term + '">' +
           ICON.arrow + esc(TERM_NAMES[sub.term]) + "</a>" +
         '<header class="subj-head">' +
           '<span class="kicker"><span class="dot"></span>' + (isFiles ? "الملفات" : "الشرح") + "</span>" +
@@ -287,7 +352,7 @@
         gate +
         '<section class="slots" aria-label="' + (isFiles ? "الملفات" : "الشرح") + '">' + body + "</section>" +
         (list.length ? "" : '<p class="empty-note">الخانات دي بتتملي أول ما الملفات والفيديوهات تجهز.</p>') +
-        footerLine(sub.name, f.name + (u ? " · " + u.name : "")) +
+        footerLine(sub.name, s.name + (u ? " · " + u.name : "")) +
       "</div>";
     document.title = sub.name + " — " + SITE_NAME;
 
@@ -459,15 +524,38 @@
       if (parts[2] === "y" && parts[3]) {
         var year = Number(parts[3]);
         if (!year || year < 1 || year > Math.max(facYears(f), 1)) return renderNotFound();
-        if (parts.length === 4) return renderYear(f, year);
+        if (parts.length === 4) return renderYear(facScope(f), year);
         if (parts[4] === "t" && parts[5]) {
           var term = Number(parts[5]);
           if (term !== 1 && term !== 2) return renderNotFound();
-          if (parts.length === 6) return renderTerm(f, year, term);
+          if (parts.length === 6) return renderTerm(facScope(f), year, term);
           if (parts[6] === "s" && parts[7]) {
             var sub = subjectById(parts[7]);
             if (!sub) return renderNotFound();
-            return renderSubject(f, sub, parts[8] === "videos" ? "videos" : "files");
+            return renderSubject(facScope(f), sub, parts[8] === "videos" ? "videos" : "files");
+          }
+        }
+      }
+      return renderNotFound();
+    }
+
+    if (parts[0] === "d" && parts[1]) {
+      var d = deptById(parts[1]);
+      if (!d) return renderNotFound();
+      var ds = deptScope(d);
+      if (parts.length === 2) return renderDept(d);
+      if (parts[2] === "y" && parts[3]) {
+        var dy = Number(parts[3]);
+        if (!dy || dy < ds.from || dy >= ds.from + ds.count) return renderNotFound();
+        if (parts.length === 4) return renderYear(ds, dy);
+        if (parts[4] === "t" && parts[5]) {
+          var dt = Number(parts[5]);
+          if (dt !== 1 && dt !== 2) return renderNotFound();
+          if (parts.length === 6) return renderTerm(ds, dy, dt);
+          if (parts[6] === "s" && parts[7]) {
+            var dsub = subjectById(parts[7]);
+            if (!dsub) return renderNotFound();
+            return renderSubject(ds, dsub, parts[8] === "videos" ? "videos" : "files");
           }
         }
       }

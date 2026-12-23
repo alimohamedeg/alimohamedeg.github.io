@@ -7,6 +7,7 @@ var S = {
   universities: [],
   faculties: [],
   subjects: [],
+  departments: [],
   terms: [],
   materials: [],
   loaded: false
@@ -62,7 +63,8 @@ function loadData() {
     S.db.from("site_settings").select("admin_id,colors").eq("id", 1).maybeSingle(),
     S.db.from("universities").select("id,slug,name,note,monogram,sort_order").order("sort_order", { ascending: true }),
     S.db.from("faculties").select("id,university_id,name,note,sort_order,year_count,prep_first").order("sort_order", { ascending: true }),
-    S.db.from("subjects").select("id,faculty_id,year,term,track,name,sort_order").order("sort_order", { ascending: true }),
+    S.db.from("subjects").select("id,faculty_id,department_id,year,term,track,name,sort_order").order("sort_order", { ascending: true }),
+    S.db.from("departments").select("id,faculty_id,name,note,sort_order,year_count,years_from,prep_first").order("sort_order", { ascending: true }),
     S.db.from("term_meta").select("faculty_id,year,term,schedule_year,note,source"),
     S.db.from("materials").select("id,subject_id,tab,title,note,kind,storage_path,url,mime,created_at").order("created_at", { ascending: true })
   ];
@@ -72,8 +74,9 @@ function loadData() {
     S.universities = (res[1] && res[1].data) || [];
     S.faculties = (res[2] && res[2].data) || [];
     S.subjects = (res[3] && res[3].data) || [];
-    S.terms = (res[4] && res[4].data) || [];
-    S.materials = (res[5] && res[5].data) || [];
+    S.departments = (res[4] && res[4].data) || [];
+    S.terms = (res[5] && res[5].data) || [];
+    S.materials = (res[6] && res[6].data) || [];
     S.loaded = true;
     applyColors(S.settings.colors);
     var prof = S.session ? loadProfile() : Promise.resolve();
@@ -132,6 +135,29 @@ function subjectById(id) {
 function subjectsOf(facId, year, term) {
   return S.subjects.filter(function (s) {
     if (s.faculty_id !== facId) return false;
+    if (s.department_id) return false;
+    if (year && Number(s.year) !== Number(year)) return false;
+    if (term && Number(s.term) !== Number(term)) return false;
+    return true;
+  });
+}
+
+/* ---------- departments ---------- */
+function departmentsOf(facId) {
+  return S.departments.filter(function (d) { return d.faculty_id === facId; });
+}
+function deptById(id) {
+  for (var i = 0; i < S.departments.length; i++) if (S.departments[i].id === id) return S.departments[i];
+  return null;
+}
+/* subjects inside a scope: a department, or a faculty that has no departments */
+function subjectsIn(scope, year, term) {
+  return S.subjects.filter(function (s) {
+    if (scope.kind === "d") {
+      if (s.department_id !== scope.id) return false;
+    } else {
+      if (s.faculty_id !== scope.id || s.department_id) return false;
+    }
     if (year && Number(s.year) !== Number(year)) return false;
     if (term && Number(s.term) !== Number(term)) return false;
     return true;
