@@ -1,22 +1,27 @@
 /* AM — منصتك للمذاكرة. Hand-written, no framework. */
 :root{
-  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#FFFFFF;
-  --ink:#000000; --muted:#000000; --line:#E6E6EA;
-  --shadow:0 12px 34px rgba(0,0,0,.08);
-  --shadow-sm:0 4px 14px rgba(0,0,0,.05);
-  --r:22px; --r-sm:14px;
-  --c1:#B23A2E; --c2:#2F7D4F; --c3:#1F5F8B; --c4:#A8791A; --c5:#6B3FA0;
+  --bg:#F7F4EE; --surface:#FFFDF8; --surface-2:#EEE9DF;
+  --ink:#303C33; --muted:#59645A; --line:#E6E0D4;
+  --field:#F1EEE6; --primary:#547859; --primary-ink:#FFFFFF; --green-soft:#E4EEDF;
+  --mint:#BCD8B7; --sky:#C9DBED; --lavender:#D8C7F0; --rose:#EBC6CF; --peach:#F3CCB5; --butter:#F5E3A5;
+  --shadow:0 12px 34px rgba(48,60,51,.10);
+  --shadow-sm:0 4px 14px rgba(48,60,51,.06);
+  --r:24px; --r-sm:16px; --r-pill:999px;
+  --c1:#B23A2E; --c2:#547859; --c3:#1F5F8B; --c4:#A8791A; --c5:#6B3FA0;
   --tint:11%;
   --header-h:66px;
-  --font:"Tajawal",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
-  --display:"Cormorant Garamond","Tajawal",Georgia,serif;
+  --font:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --display:"Alexandria","IBM Plex Sans Arabic",system-ui,Georgia,serif;
+  /* سلّم العناوين */
+  --fs-hero:56px; --fs-hero-sm:36px; --fs-h2:46px; --fs-h3:30px; --fs-body:17px; --fs-body-sm:16px;
 }
 [data-theme="dark"]{
   --bg:#000000; --surface:#000000; --surface-2:#101013;
-  --ink:#FFFFFF; --muted:#A5A5AD; --line:#2A2A2E;
+  --ink:#F4F6F4; --muted:#A5A5AD; --line:#2A2A2E;
+  --field:#141416; --primary:#7FA487; --primary-ink:#0B0F0C; --green-soft:#16241A;
   --shadow:0 12px 34px rgba(0,0,0,.6);
   --shadow-sm:0 4px 14px rgba(0,0,0,.5);
-  --c1:#E47264; --c2:#66C28C; --c3:#6FB3DE; --c4:#E0B357; --c5:#B08BE0;
+  --c1:#E47264; --c2:#7FA487; --c3:#6FB3DE; --c4:#E0B357; --c5:#B08BE0;
   --tint:16%;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -26,7 +31,7 @@ html[data-theme="dark"]{color-scheme:dark;background:#000000}
 @media (prefers-color-scheme: dark){html:not([data-theme="light"]){background:#000000;color-scheme:dark}}
 body{
   margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);
-  font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased;
+  font-size:var(--fs-body);line-height:1.7;-webkit-font-smoothing:antialiased;
   overflow-x:hidden;
 }
 body.no-scroll{overflow:hidden}
@@ -48,7 +53,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .icon-btn:active{transform:scale(.94)}
 .icon-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .brand{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1}
-.brand .mark{font-family:var(--display);font-weight:500;font-size:27px;letter-spacing:.16em;
+.brand .mark{font-family:"Cormorant Garamond",var(--display);font-weight:500;font-size:27px;letter-spacing:.16em;
   text-indent:.16em;color:var(--ink)}
 .brand .sub{font-size:10.5px;letter-spacing:.14em;color:var(--muted);font-weight:500}
 .hdr .end{display:flex;justify-content:flex-end;gap:2px}
@@ -63,7 +68,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   display:flex;flex-direction:column;padding:18px 20px 26px;overflow-y:auto}
 .drawer.on{transform:none}
 .drawer-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-.drawer .mark{font-family:var(--display);font-size:23px;letter-spacing:.16em;color:var(--ink)}
+.drawer .mark{font-family:"Cormorant Garamond",var(--display);font-size:23px;letter-spacing:.16em;color:var(--ink)}
 .drawer nav{display:flex;flex-direction:column;gap:2px;margin-top:4px}
 .drawer nav a{display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:11px 12px;border-radius:12px;font-weight:500;color:var(--ink)}
@@ -77,8 +82,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.1em;
   color:var(--muted);background:var(--surface);border:1px solid var(--line);
   padding:5px 12px;border-radius:999px}
-.hero h1{font-size:clamp(27px,7.4vw,40px);line-height:1.25;margin:14px 0 8px;font-weight:700;letter-spacing:-.2px}
-.hero p{margin:0;color:var(--muted);font-size:15.5px;max-width:36ch}
+.hero h1{font-family:var(--display);font-size:var(--fs-hero-sm);line-height:1.2;margin:16px 0 10px;font-weight:700;letter-spacing:-.4px}
+@media (min-width:860px){.hero h1{font-size:var(--fs-hero)}}
+.hero p{margin:0;color:var(--muted);font-size:var(--fs-body-sm);max-width:44ch;line-height:1.7}
 
 /* cards (years + subjects) */
 .cards{display:flex;flex-direction:column;gap:13px;padding:22px 0 8px}
@@ -115,7 +121,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .subj-head{padding:6px 0 2px}
 .subj-head .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.1em;color:var(--muted);font-weight:500}
 .subj-head .kicker .dot{width:9px;height:9px;border-radius:50%;background:var(--ac)}
-.subj-head h1{font-size:clamp(24px,6.6vw,34px);line-height:1.3;margin:8px 0 14px;font-weight:700}
+.subj-head h1{font-family:var(--display);font-size:clamp(26px,6.8vw,var(--fs-h3));line-height:1.28;margin:8px 0 14px;font-weight:700;letter-spacing:-.2px}
 
 /* tabs */
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface-2);
@@ -133,7 +139,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
 .slot .t{font-size:15.5px;font-weight:600;line-height:1.5}
 .slot .n{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.6}
-.pill{flex:0 0 auto;font-size:11.5px;padding:4px 10px;border-radius:999px;
+.pill{flex:0 0 auto;font-size:11.5px;padding:4px 10px;border-radius:var(--r-pill);
   background:var(--surface-2);color:var(--muted);white-space:nowrap}
 .pill.ready{background:var(--surface-2);color:var(--ink);font-weight:600}
 .slot.ready{border-style:solid;background:var(--surface)}
@@ -147,7 +153,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* forms / auth / admin */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
   padding:18px 18px 20px;box-shadow:var(--shadow-sm);margin:0 0 14px}
-.panel h2{font-size:17px;margin:0 0 12px;font-weight:700}
+.panel h2{font-family:var(--display);font-size:20px;margin:0 0 12px;font-weight:700}
 .field{display:block;margin:0 0 12px}
 .field span{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
 .input,select.input,textarea.input{
@@ -156,7 +162,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 .input:focus{border-color:var(--c3);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--c3) 20%,transparent)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;
-  padding:13px 16px;border-radius:13px;background:var(--ink);color:var(--bg);
+  padding:13px 16px;border-radius:var(--r-sm);background:var(--ink);color:var(--bg);
   font-size:15.5px;font-weight:700;transition:opacity .18s,transform .16s}
 .btn:active{transform:scale(.99)}
 .btn[disabled]{opacity:.55}
@@ -228,7 +234,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* auth choice */
 .choice{display:flex;flex-direction:column;gap:12px;margin:18px 0 14px}
-.btn.big{padding:16px 18px;font-size:16.5px;border-radius:15px}
+.btn.big{padding:16px 18px;font-size:16.5px;border-radius:var(--r-sm)}
 .btn.big.ghost{background:var(--surface);border:1.5px solid var(--line)}
 
 /* splash: AM assembles from cubes */
@@ -346,8 +352,8 @@ body.splash-on{overflow:hidden}
 
 /* ---------- university grid: design tokens ---------- */
 :root{
-  --warm-bg:#F6F4F1;
-  --uni-card-bg:#FFFFFF;
+  --warm-bg:#F7F4EE;
+  --uni-card-bg:#FFFDF8;
   --uni-radius:24px;
   --uni-pad:20px 22px 16px;
   --uni-gap:16px;
@@ -399,3 +405,7 @@ body.pg-home .hdr{background:var(--warm-bg)}
   .uni-name{font-size:22px}
   .uni-ico,.uni-ico svg{width:68px;height:68px}
 }
+
+/* زر أساسي أخضر (نظام التصميم) */
+.btn.primary{background:var(--primary);color:var(--primary-ink)}
+.btn.primary.ghost{background:transparent;color:var(--primary);border:1.5px solid var(--primary)}

@@ -1,9 +1,9 @@
 /* Offline shell. Bump VERSION when the app changes. */
-const VERSION = "am-v41";
+const VERSION = "am-47e370";
 const CORE = [
-  "./", "./index.html", "./assets/styles.css", "./assets/app.js", "./assets/data.js",
-  "./assets/config.js", "./assets/store.js", "./assets/admin.js",
-  "./assets/fonts/fonts.css", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"
+  "./", "./index.html", "./assets/styles.2219f59a.css", "./assets/app.eceb2583.js", "./assets/data.4696dcf4.js",
+  "./assets/config.93db483a.js", "./assets/store.e13f0457.js", "./assets/admin.e46ab4ae.js",
+  "./assets/fonts/fonts.30932c24.css", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"
 ];
 
 self.addEventListener("install", (e) => {
