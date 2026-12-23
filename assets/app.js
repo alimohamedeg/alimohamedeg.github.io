@@ -1,4 +1,4 @@
-/* AM — منصة مواد الكليات. Routes, views, and wiring. */
+/* AM — منصتك للمذاكرة. Routes, views, and wiring. */
 (function () {
   "use strict";
 

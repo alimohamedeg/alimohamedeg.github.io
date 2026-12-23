@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>الصفحة مش موجودة — منصتك للمذاكرة</title>
+<meta name="description" content="منصتك للمذاكرة: ملخصات وبنوك أسئلة وشرح لكل مادة، مرتبة بالجامعة والكلية والقسم والسنة والترم.">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex">
+<link rel="icon" href="./icon-192.png" sizes="192x192">
+<link rel="stylesheet" href="./assets/fonts/fonts.css">
+<link rel="stylesheet" href="./assets/styles.css?v=42">
+<script>
+  (function(){
+    try{
+      var s = localStorage.getItem('am-theme');
+      var d = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = s ? s : (d ? 'dark' : 'light');
+    }catch(e){}
+  })();
+</script>
+</head>
+<body>
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <div class="start"></div>
+    <a class="brand" href="/" aria-label="الرئيسية">
+      <span class="mark">AM</span>
+      <span class="sub">منصتك للمذاكرة</span>
+    </a>
+    <div class="end"></div>
+  </div>
+</header>
+<main class="wrap" style="padding-top:60px">
+  <header class="subj-head">
+    <span class="kicker" style="--ac:var(--c1)"><span class="dot"></span>٤٠٤</span>
+    <h1>الصفحة مش موجودة</h1>
+  </header>
+  <p class="empty-note">الرابط اللي فتحته مش موجود في الموقع. ارجع للرئيسية واختار جامعتك وكلية.</p>
+  <a class="btn big" href="/">الرئيسية</a>
+  <footer class="foot"><span class="mark">AM</span><div class="line"><span>منصتك للمذاكرة</span><span>المواد بتتضاف تدريجيًا.</span></div></footer>
+</main>
+</body>
+</html>
