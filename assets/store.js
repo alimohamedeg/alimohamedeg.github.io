@@ -1,0 +1,108 @@
+/* الاتصال بالسيرفر، الجلسة، والبيانات المشتركة */
+var S = {
+  db: null,
+  session: null,
+  settings: { admin_id: null, colors: {} },
+  slots: [],
+  loaded: false
+};
+
+if (window.supabase && window.supabase.createClient) {
+  S.db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+}
+
+/* ---------- helpers ---------- */
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function toast(msg) {
+  var el = document.getElementById("toast");
+  if (!el) return;
+  var span = el.querySelector("span");
+  span.textContent = msg;
+  el.classList.add("on");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { el.classList.remove("on"); }, 3200);
+}
+
+function phoneDigits(raw) {
+  var d = String(raw || "").replace(/[^\d]/g, "");
+  if (d.indexOf("0020") === 0) d = d.slice(4);
+  if (d.indexOf("20") === 0 && d.length === 12) d = d.slice(2);
+  if (d.charAt(0) === "0") d = d.slice(1);
+  return d;
+}
+
+function isValidPhone(raw) {
+  var d = phoneDigits(raw);
+  return /^1[0125]\d{8}$/.test(d);
+}
+
+/* رقم الموبايل -> إيميل داخلي (المستخدم مش بيشوفه) */
+function phoneEmail(raw) {
+  return phoneDigits(raw) + "@" + PHONE_MAIL_DOMAIN;
+}
+
+function isAdmin() {
+  return !!(S.session && S.settings.admin_id && S.session.user && S.session.user.id === S.settings.admin_id);
+}
+
+/* ---------- data ---------- */
+function loadData() {
+  if (!S.db) return Promise.resolve();
+  var jobs = [
+    S.db.from("site_settings").select("admin_id,colors").eq("id", 1).maybeSingle(),
+    S.db.from("slots").select("id,year,subject,tab,title,note,kind,url,mime,created_at").order("created_at", { ascending: true })
+  ];
+  return Promise.all(jobs).then(function (res) {
+    var st = res[0], sl = res[1];
+    if (st && st.data) S.settings = { admin_id: st.data.admin_id || null, colors: st.data.colors || {} };
+    if (sl && sl.data) S.slots = sl.data;
+    S.loaded = true;
+    applyColors(S.settings.colors);
+  }).catch(function () {
+    S.loaded = true;
+  });
+}
+
+function slotsFor(year, subjectId, tab) {
+  return S.slots.filter(function (s) {
+    return Number(s.year) === Number(year) && s.subject === subjectId && s.tab === tab;
+  });
+}
+
+/* ---------- colours ---------- */
+var COLOR_KEYS = ["c1", "c2", "c3", "c4", "c5"];
+var COLOR_LABELS = ["اللون الأول", "اللون التاني", "اللون التالت", "اللون الرابع", "اللون الخامس"];
+
+function applyColors(colors) {
+  if (!colors) return;
+  COLOR_KEYS.forEach(function (k) {
+    if (colors[k] && /^#[0-9a-fA-F]{6}$/.test(colors[k])) {
+      document.documentElement.style.setProperty("--" + k, colors[k]);
+    }
+  });
+}
+
+/* ---------- auth ---------- */
+function authSignUp(phone, password) {
+  return S.db.auth.signUp({ email: phoneEmail(phone), password: password });
+}
+function authSignIn(phone, password) {
+  return S.db.auth.signInWithPassword({ email: phoneEmail(phone), password: password });
+}
+function authSignOut() {
+  return S.db.auth.signOut();
+}
+function authError(err) {
+  var m = (err && (err.message || err.error_description || err.msg)) || "";
+  if (/already registered|already been registered|User already/i.test(m)) return "الرقم ده معمول له حساب قبل كده. جرّب تسجل دخول.";
+  if (/Invalid login credentials/i.test(m)) return "الرقم أو الباسورد غلط. جرّب تاني.";
+  if (/Password should be at least/i.test(m)) return "الباسورد قصير. لازم ٦ حروف أو أرقام على الأقل.";
+  if (/rate limit|Too many/i.test(m)) return "في محاولات كتير دلوقتي. استنى شوية وجرّب تاني.";
+  if (/Unable to validate email/i.test(m)) return "اتأكد من رقم الموبايل.";
+  return m || "حصلت مشكلة. جرّب تاني.";
+}

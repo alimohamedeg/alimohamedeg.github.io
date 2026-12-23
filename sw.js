@@ -1,7 +1,8 @@
 /* Offline shell. Bump VERSION when the app changes. */
-const VERSION = "am-v4";
+const VERSION = "am-v5";
 const CORE = [
   "./", "./index.html", "./assets/styles.css", "./assets/app.js", "./assets/data.js",
+  "./assets/config.js", "./assets/store.js", "./assets/admin.js",
   "./assets/fonts/fonts.css", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"
 ];
 
