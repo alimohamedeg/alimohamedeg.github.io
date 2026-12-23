@@ -60,7 +60,7 @@ function loadData() {
   if (!S.db) return Promise.resolve();
   var jobs = [
     S.db.from("site_settings").select("admin_id,colors").eq("id", 1).maybeSingle(),
-    S.db.from("universities").select("id,slug,name,monogram,sort_order").order("sort_order", { ascending: true }),
+    S.db.from("universities").select("id,slug,name,note,monogram,sort_order").order("sort_order", { ascending: true }),
     S.db.from("faculties").select("id,university_id,name,note,sort_order").order("sort_order", { ascending: true }),
     S.db.from("subjects").select("id,faculty_id,year,term,track,name,sort_order").order("sort_order", { ascending: true }),
     S.db.from("term_meta").select("faculty_id,year,term,schedule_year,note,source"),

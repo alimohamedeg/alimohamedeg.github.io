@@ -42,7 +42,9 @@
       return (
         '<a class="card uni" href="#/u/' + esc(u.slug) + '" style="--ac:' + accentFor(i) + ';--act:var(--c' + ((i % 5) + 1) + '-text)">' +
           '<span class="mono">' + esc(u.monogram) + "</span>" +
-          '<span class="txt"><span class="name">' + esc(u.name) + '</span><span class="meta"><span class="ready">' + n + " كلية</span></span></span>" +
+          '<span class="txt"><span class="name">' + esc(u.name) + "</span>" +
+            (u.note ? '<span class="uni-note">' + esc(u.note) + "</span>" : "") +
+            '<span class="meta"><span class="ready">' + n + " كلية</span></span></span>" +
           '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
         "</a>"
       );
