@@ -72,7 +72,7 @@
           '<div class="line"><span>كلية التجارة</span><span>' + esc(SOURCE_NOTE) + "</span></div>" +
         "</footer>" +
       "</div>";
-    document.title = "مواد كلية التجارة جامعة القاهرة";
+    document.title = SITE_NAME;
   }
 
   /* ---------- level: its terms ---------- */
@@ -100,7 +100,7 @@
         '<section class="cards">' + rows + "</section>" +
         '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>كلية التجارة</span></div></footer>" +
       "</div>";
-    document.title = lv.name + " — مواد كلية التجارة جامعة القاهرة";
+    document.title = lv.name + " — " + SITE_NAME;
   }
 
   /* ---------- group page: subjects and/or sub-groups ---------- */
@@ -143,7 +143,7 @@
           : "") +
         '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>كلية التجارة</span></div></footer>" +
       "</div>";
-    document.title = node.name + " — مواد كلية التجارة جامعة القاهرة";
+    document.title = node.name + " — " + SITE_NAME;
   }
 
   /* ---------- subject ---------- */
@@ -203,25 +203,26 @@
         (real.length ? "" : '<p class="empty-note">الخانات دي بتتملي أول ما الملفات والفيديوهات تجهز.</p>') +
         '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(lv.short) + "</span><span>" + esc(sub.name) + "</span></div></footer>" +
       "</div>";
-    document.title = sub.name + " — مواد كلية التجارة جامعة القاهرة";
+    document.title = sub.name + " — " + SITE_NAME;
   }
 
   /* ---------- auth screen ---------- */
   function renderAuthChoice(note) {
     app.innerHTML =
       '<div class="wrap">' +
-        '<section class="hero"><span class="eyebrow">كلية التجارة · جامعة القاهرة</span>' +
-          "<h1>موادك كلها في مكان واحد</h1>" +
-          "<p>سنة ورا سنة: ملفات وشرح لكل مادة. ادخل بحسابك أو اعمل حساب في دقيقة.</p></section>" +
+        '<section class="hero landing">' +
+          "<h1>" + esc(SITE_NAME) + "</h1>" +
+          "<p>ملخصات وبنوك أسئلة وشرح لكل مادة، مرتبة بالسنة والترم والمسار والتخصص. اعمل حسابك برقم الموبايل والباسورد وادخل على طول.</p>" +
+        "</section>" +
         (note ? '<p class="msg err" style="display:block">' + esc(note) + "</p>" : "") +
         '<div class="choice">' +
           '<a class="btn big" href="#/auth/up">حساب جديد</a>' +
           '<a class="btn big ghost" href="#/auth/in">تسجيل الدخول</a>' +
         "</div>" +
-        '<p class="empty-note">رقم الموبايل والباسورد بس. مفيش كود بيتبعت، ومفيش انتظار موافقة.</p>' +
-        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>كلية التجارة</span><span>' + esc(SOURCE_NOTE) + "</span></div></footer>" +
+        '<p class="empty-note">الدخول مجاني، ومفيش كود بيتبعت على الموبايل.</p>' +
+        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>' + esc(SITE_NAME) + "</span></div></footer>" +
       "</div>";
-    document.title = "مواد كلية التجارة جامعة القاهرة";
+    document.title = SITE_NAME;
   }
 
   function renderAuth(mode, note) {
@@ -249,7 +250,7 @@
         "</div>" +
         '<p class="empty-note">لو نسيت الباسورد، كلم الدعم من الأيقونات اللي تحت.</p>' +
       "</div>";
-    document.title = (isUp ? "حساب جديد" : "دخول") + " — مواد كلية التجارة جامعة القاهرة";
+    document.title = (isUp ? "حساب جديد" : "دخول") + " — " + SITE_NAME;
 
     document.getElementById("tabIn").addEventListener("click", function () { location.hash = "#/auth/in"; });
     document.getElementById("tabUp").addEventListener("click", function () { location.hash = "#/auth/up"; });
@@ -321,7 +322,7 @@
         '<section class="hero"><h1>الصفحة مش موجودة</h1><p>يمكن اللينك قديم أو فيه غلطة.</p></section>' +
         '<p><a class="back" href="#/">' + ICON.arrow + "ارجع للرئيسية</a></p>" +
       "</div>";
-    document.title = "الصفحة مش موجودة — مواد كلية التجارة جامعة القاهرة";
+    document.title = "الصفحة مش موجودة — " + SITE_NAME;
   }
 
   /* ---------- router ---------- */

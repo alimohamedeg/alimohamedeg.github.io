@@ -282,3 +282,8 @@ body.splash-on{overflow:hidden}
 [data-theme="dark"] .theme-pill{background:#000000;border-color:#333338}
 [data-theme="dark"] .theme-pill .moon{background:#FFFFFF;color:#000000}
 [data-theme="dark"] .theme-pill .sun{color:#8A8A92}
+
+/* public landing */
+.hero.landing{padding:44px 0 10px}
+.hero.landing h1{font-size:clamp(30px,8.4vw,46px);line-height:1.2;letter-spacing:-.4px;margin:0 0 14px}
+.hero.landing p{font-size:16px;max-width:44ch;line-height:1.8}
