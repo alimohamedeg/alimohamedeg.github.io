@@ -343,3 +343,59 @@ body.splash-on{overflow:hidden}
 .field .chkrow{display:flex;align-items:center;gap:9px;margin-bottom:0}
 .field .chkrow input[type=checkbox]{width:20px;height:20px;accent-color:var(--c3);margin:0;flex:0 0 auto}
 .field .chkrow em{font-style:normal;font-size:14px;color:var(--ink)}
+
+/* ---------- university grid: design tokens ---------- */
+:root{
+  --warm-bg:#F6F4F1;
+  --uni-card-bg:#FFFFFF;
+  --uni-radius:24px;
+  --uni-pad:20px 22px 16px;
+  --uni-gap:16px;
+  --uni-shadow:0 10px 26px rgba(24,20,14,.07),0 2px 6px rgba(24,20,14,.04);
+  --uni-shadow-hover:0 18px 36px rgba(24,20,14,.12),0 3px 8px rgba(24,20,14,.05);
+  --uni-line:rgba(24,20,14,.09);
+  --uni-name:#141210;
+  --uni-en:#8A847C;
+  --uni-cta:#6F6A63;
+  --uni-1:#4A7FD4;
+  --uni-2:#7B5CD6;
+  --uni-3:#E08A3C;
+  --uni-4:#C8A02A;
+  --uni-5:#D9699B;
+  --uni-6:#3FA36B;
+}
+[data-theme="dark"]{
+  --warm-bg:#000000;
+  --uni-card-bg:#0E0E11;
+  --uni-shadow:0 10px 26px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.45);
+  --uni-shadow-hover:0 18px 36px rgba(0,0,0,.72),0 3px 8px rgba(0,0,0,.5);
+  --uni-line:rgba(255,255,255,.10);
+  --uni-name:#FFFFFF;
+  --uni-en:#8E8E96;
+  --uni-cta:#A5A5AD;
+}
+body.pg-home{background:var(--warm-bg)}
+body.pg-home .hdr{background:var(--warm-bg)}
+.uni-list{display:flex;flex-direction:column;gap:var(--uni-gap);padding:6px 0 10px}
+.uni-card{display:block;background:var(--uni-card-bg);border-radius:var(--uni-radius);
+  padding:var(--uni-pad);box-shadow:var(--uni-shadow);
+  transition:transform .18s ease,box-shadow .18s ease}
+[data-theme="dark"] .uni-card{border:1px solid rgba(255,255,255,.07)}
+.uni-card:hover{transform:translateY(-2px);box-shadow:var(--uni-shadow-hover)}
+.uni-card:active{transform:scale(.995)}
+.uni-top{display:flex;align-items:center;gap:16px}
+.uni-id{flex:1 1 auto;min-width:0;text-align:start;display:block}
+.uni-name{display:block;font-size:21px;font-weight:700;line-height:1.35;color:var(--uni-name)}
+.uni-en{display:block;font-size:13.5px;color:var(--uni-en);margin-top:3px;line-height:1.4;text-align:end}
+.uni-sub{display:block;font-size:12px;color:var(--uni-en);margin-top:2px}
+.uni-ico{flex:0 0 auto;width:62px;height:62px;display:grid;place-items:center;color:var(--uc,var(--uni-1))}
+.uni-ico svg{width:62px;height:62px;display:block;filter:drop-shadow(0 3px 5px color-mix(in srgb,var(--uc) 22%,transparent))}
+.uni-line{height:1px;background:var(--uni-line);margin:16px 0 12px}
+.uni-cta{display:flex;align-items:center;gap:6px;color:var(--uni-cta);font-size:14px}
+.uni-cta .chev{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
+.uni-card:hover .uni-cta .chev{transform:translateX(-3px)}
+@media (min-width:720px){
+  .uni-name{font-size:22px}
+  .uni-ico,.uni-ico svg{width:68px;height:68px}
+}

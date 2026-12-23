@@ -36,16 +36,43 @@
   }
 
   /* ---------- home: universities ---------- */
+  /* مبنى محايد بأسلوب مجسّم — لونه من متغيّر الكارت */
+  function buildingIcon() {
+    var win = "";
+    [26, 34, 42].forEach(function (y) {
+      [26, 35].forEach(function (x) {
+        win += '<rect x="' + x + '" y="' + y + '" width="5" height="5" rx="1.4" fill="#fff" opacity=".62"/>';
+      });
+    });
+    return (
+      '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+        '<ellipse cx="32" cy="57" rx="19" ry="3.4" fill="currentColor" opacity=".13"/>' +
+        '<rect x="24" y="12" width="16" height="13" rx="4" fill="currentColor" opacity=".8"/>' +
+        '<rect x="20" y="20" width="24" height="34" rx="6" fill="currentColor"/>' +
+        '<rect x="20" y="20" width="6.5" height="34" rx="3" fill="#fff" opacity=".17"/>' +
+        win +
+        '<rect x="29" y="47" width="6" height="7" rx="2" fill="#fff" opacity=".5"/>' +
+      "</svg>"
+    );
+  }
+
   function renderHome() {
     var cards = S.universities.map(function (u, i) {
-      var n = facultiesOf(u.id).length;
+      var en = (typeof UNI_EN !== "undefined" && UNI_EN[u.slug]) || "";
       return (
-        '<a class="card uni" href="#/u/' + esc(u.slug) + '" style="--ac:' + accentFor(i) + ';--act:var(--c' + ((i % 5) + 1) + '-text)">' +
-          '<span class="mono">' + esc(u.monogram) + "</span>" +
-          '<span class="txt"><span class="name">' + esc(u.name) + "</span>" +
-            (u.note ? '<span class="uni-note">' + esc(u.note) + "</span>" : "") +
-            '<span class="meta"><span class="ready">' + n + " كلية</span></span></span>" +
-          '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
+        '<a class="uni-card" href="#/u/' + esc(u.slug) + '" style="--uc:var(--uni-' + ((i % 6) + 1) + ')">' +
+          '<div class="uni-top">' +
+            '<span class="uni-ico">' + buildingIcon() + "</span>" +
+            '<span class="uni-id">' +
+              '<span class="uni-name">' + esc(u.name) + "</span>" +
+              (en ? '<span class="uni-en" dir="ltr">' + esc(en) + "</span>" : "") +
+              (u.note ? '<span class="uni-sub">' + esc(u.note) + "</span>" : "") +
+            "</span>" +
+          "</div>" +
+          '<div class="uni-line"></div>' +
+          '<div class="uni-cta"><span>ادخل لجامعتك</span>' +
+            '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
+          "</div>" +
         "</a>"
       );
     }).join("");
@@ -57,9 +84,10 @@
           "<h1>موادك في كل الكليات، في مكان واحد</h1>" +
           "<p>اختار جامعتك، وبعدها الكلية، ووصل للملخصات وبنوك الأسئلة والشرح مرتبين بالسنة والترم.</p>" +
         "</section>" +
-        '<section class="cards" aria-label="الجامعات">' + cards + "</section>" +
+        '<section class="uni-list" aria-label="الجامعات">' + cards + "</section>" +
         footerLine(SITE_NAME) +
       "</div>";
+    document.body.classList.add("pg-home");
     document.title = SITE_NAME;
   }
 
@@ -495,6 +523,7 @@
   }
 
   function route() {
+    document.body.classList.remove("pg-home");
     var hash = (location.hash || "#/").replace(/^#/, "");
     var parts = hash.split("/").filter(Boolean);
 
