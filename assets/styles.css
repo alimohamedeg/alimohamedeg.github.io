@@ -266,3 +266,18 @@ body.splash-on{overflow:hidden}
 
 /* keep the card number readable when an accent is very light */
 .card .num{color:var(--act,var(--ac))}
+
+/* theme switch: a pill holding sun and moon, the active one filled */
+.theme-pill{width:64px;height:34px;border-radius:999px;display:flex;align-items:center;
+  justify-content:space-between;padding:3px;border:1px solid var(--line);
+  background:var(--surface);transition:background .25s ease,border-color .25s ease}
+.theme-pill .seg{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  transition:background .22s ease,color .22s ease}
+.theme-pill .seg svg{width:15px;height:15px;stroke:currentColor;fill:none;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+[data-theme="light"] .theme-pill{background:#FFFFFF}
+[data-theme="light"] .theme-pill .sun{background:var(--ink);color:#FFFFFF}
+[data-theme="light"] .theme-pill .moon{color:#9A9AA2}
+[data-theme="dark"] .theme-pill{background:#000000;border-color:#333338}
+[data-theme="dark"] .theme-pill .moon{background:#FFFFFF;color:#000000}
+[data-theme="dark"] .theme-pill .sun{color:#8A8A92}
