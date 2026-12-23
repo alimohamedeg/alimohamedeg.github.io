@@ -55,7 +55,7 @@ function loadData() {
   if (!S.db) return Promise.resolve();
   var jobs = [
     S.db.from("site_settings").select("admin_id,colors").eq("id", 1).maybeSingle(),
-    S.db.from("slots").select("id,year,subject,tab,title,note,kind,url,mime,created_at").order("created_at", { ascending: true })
+    S.db.from("slots").select("id,year,subject,tab,title,note,kind,storage_path,url,mime,created_at").order("created_at", { ascending: true })
   ];
   return Promise.all(jobs).then(function (res) {
     var st = res[0], sl = res[1];
@@ -63,6 +63,16 @@ function loadData() {
     if (sl && sl.data) S.slots = sl.data;
     S.loaded = true;
     applyColors(S.settings.colors);
+    var paths = S.slots.map(function (x) { return x.storage_path; }).filter(Boolean);
+    if (!paths.length) return;
+    return S.db.storage.from("materials").createSignedUrls(paths, 3600).then(function (r) {
+      if (!r || !r.data) return;
+      var map = {};
+      r.data.forEach(function (x) { if (x && x.path && x.signedUrl) map[x.path] = x.signedUrl; });
+      S.slots.forEach(function (x) {
+        if (x.storage_path && map[x.storage_path]) x.url = map[x.storage_path];
+      });
+    });
   }).catch(function () {
     S.loaded = true;
   });

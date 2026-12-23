@@ -120,10 +120,9 @@
         }
       }).then(function (res) {
         if (res.error) throw res.error;
-        var pub = S.db.storage.from("materials").getPublicUrl(path).data.publicUrl;
         return S.db.from("slots").insert({
           year: year, subject: subject, tab: tab, title: title, note: note || null,
-          kind: kind, storage_path: path, url: pub, mime: file.type || null, size_bytes: file.size
+          kind: kind, storage_path: path, url: null, mime: file.type || null, size_bytes: file.size
         });
       }).then(function (res) {
         if (res && res.error) throw res.error;
@@ -152,9 +151,8 @@
       btn.textContent = "…";
       var item = S.slots.filter(function (s) { return s.id === id; })[0];
       var chain = Promise.resolve();
-      if (item && item.url) {
-        var p = decodeURIComponent(item.url.split("/materials/")[1] || "");
-        if (p) chain = S.db.storage.from("materials").remove([p]).then(function () {});
+      if (item && item.storage_path) {
+        chain = S.db.storage.from("materials").remove([item.storage_path]).then(function () {});
       }
       chain.then(function () {
         return S.db.from("slots").delete().eq("id", id);

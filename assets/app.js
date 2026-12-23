@@ -301,13 +301,14 @@
     var hash = (location.hash || "#/").replace(/^#/, "");
     var parts = hash.split("/").filter(Boolean);
 
-    if (parts.length === 0) return renderHome();
     if (parts[0] === "auth") return renderAuth(parts[1] === "up" ? "up" : "in");
 
     if (!S.session) {
       sessionStorage.setItem("am-after-auth", location.hash || "#/");
-      return renderAuth("in", "المحتوى ده لطلبة مسجلين. ادخل برقمك أو اعمل حساب جديد في ثانية.");
+      return renderAuth("in", "الموقع ده لطلبة مسجلين. ادخل برقمك أو اعمل حساب جديد في ثانية.");
     }
+
+    if (parts.length === 0) return renderHome();
 
     if (parts[0] === "admin") {
       if (!isAdmin()) return renderNotFound();
