@@ -161,6 +161,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 @media (min-width:720px){
   body{font-size:17.5px}
+  .dock{justify-content:flex-end;padding:0 26px calc(20px + env(safe-area-inset-bottom))}
   .wrap{max-width:840px;padding:0 28px}
   .hero{padding-top:40px}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
