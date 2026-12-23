@@ -1,5 +1,5 @@
 /* Offline shell. Bump VERSION when the app changes. */
-const VERSION = "am-v7";
+const VERSION = "am-v8";
 const CORE = [
   "./", "./index.html", "./assets/styles.css", "./assets/app.js", "./assets/data.js",
   "./assets/config.js", "./assets/store.js", "./assets/admin.js",

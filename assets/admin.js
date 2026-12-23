@@ -77,6 +77,12 @@
         "</div>" +
 
         '<div class="panel">' +
+          "<h2>المستخدمين</h2>" +
+          '<p class="empty-note" id="usersNote" style="margin-bottom:10px">بيتحمّل…</p>' +
+          '<div id="usersList"></div>' +
+        "</div>" +
+
+        '<div class="panel">' +
           "<h2>الحساب</h2>" +
           '<p class="empty-note" style="margin-bottom:12px">داخل باسم: ' + esc((S.session && S.session.user && S.session.user.email) || "") + "</p>" +
           '<button class="btn ghost" id="adminOut">خروج</button>' +
@@ -184,6 +190,28 @@
         msg.textContent = "الحفظ فشل. جرّب تاني.";
       });
     });
+
+    /* --- users --- */
+    (function loadUsers() {
+      var note = document.getElementById("usersNote");
+      var box = document.getElementById("usersList");
+      S.db.rpc("admin_users").then(function (res) {
+        if (res.error) throw res.error;
+        var rows = res.data || [];
+        note.textContent = rows.length ? rows.length + " حساب مسجل" : "لسه مفيش حسابات.";
+        if (!rows.length) return;
+        box.innerHTML = '<div class="admin-list">' + rows.map(function (u) {
+          var p = String(u.phone || "");
+          var pretty = p.length === 12 && p.slice(0, 2) === "20" ? "0" + p.slice(2) : p;
+          var d = u.created_at ? new Date(u.created_at) : null;
+          var when = d ? d.toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }) : "";
+          return '<div class="admin-item"><div class="info"><b dir="ltr">' + esc(pretty) + "</b><small>سجل " + esc(when) + "</small></div>" +
+            (S.session && S.session.user && u.id === S.session.user.id ? '<span class="badge">إنت</span>' : "") + "</div>";
+        }).join("") + "</div>";
+      }).catch(function () {
+        note.textContent = "مش قادر أجيب قائمة المستخدمين دلوقتي.";
+      });
+    })();
 
     document.getElementById("adminOut").addEventListener("click", function () {
       authSignOut().then(function () {

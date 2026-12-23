@@ -1,6 +1,6 @@
 /* AM — مواد علي. Hand-written, no framework. */
 :root{
-  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F4F4F5;
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F5F5F7;
   --ink:#111113; --muted:#5E5E66; --line:#E6E6EA;
   --shadow:0 12px 34px rgba(0,0,0,.08);
   --shadow-sm:0 4px 14px rgba(0,0,0,.05);
@@ -12,8 +12,8 @@
   --display:"Cormorant Garamond","Tajawal",Georgia,serif;
 }
 [data-theme="dark"]{
-  --bg:#000000; --surface:#0C0C0E; --surface-2:#17171A;
-  --ink:#F5F5F7; --muted:#9C9CA4; --line:#26262B;
+  --bg:#000000; --surface:#000000; --surface-2:#101013;
+  --ink:#FFFFFF; --muted:#A5A5AD; --line:#2A2A2E;
   --shadow:0 12px 34px rgba(0,0,0,.6);
   --shadow-sm:0 4px 14px rgba(0,0,0,.5);
   --c1:#E47264; --c2:#66C28C; --c3:#6FB3DE; --c4:#E0B357; --c5:#B08BE0;
