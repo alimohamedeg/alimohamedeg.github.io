@@ -263,3 +263,6 @@ body.splash-on{overflow:hidden}
   background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
   margin:12px 0 10px;text-align:center;user-select:all}
 .hello{font-size:13px;color:var(--muted);padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+
+/* keep the card number readable when an accent is very light */
+.card .num{color:var(--act,var(--ac))}

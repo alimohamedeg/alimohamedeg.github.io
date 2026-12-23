@@ -50,7 +50,7 @@
     var cards = LEVELS.map(function (lv, i) {
       var total = countSubjects(lv);
       return (
-        '<a class="card" href="#/y/' + lv.n + '" style="--ac:' + accentFor(i) + '">' +
+        '<a class="card" href="#/y/' + lv.n + '" style="--ac:' + accentFor(i) + ';--act:var(--' + 'c' + ((i % 5) + 1) + '-text)">' +
           '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>' +
           '<div class="num">' + numLabel(lv.n) + "</div>" +
           '<div class="name">' + esc(lv.name) + "</div>" +

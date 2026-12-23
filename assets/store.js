@@ -90,11 +90,21 @@ function slotsFor(year, subjectId, tab) {
 var COLOR_KEYS = ["c1", "c2", "c3", "c4", "c5"];
 var COLOR_LABELS = ["اللون الأول", "اللون التاني", "اللون التالت", "اللون الرابع", "اللون الخامس"];
 
+function luminance(hex) {
+  var r = parseInt(hex.slice(1, 3), 16) / 255;
+  var g = parseInt(hex.slice(3, 5), 16) / 255;
+  var b = parseInt(hex.slice(5, 7), 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 function applyColors(colors) {
   if (!colors) return;
   COLOR_KEYS.forEach(function (k) {
-    if (colors[k] && /^#[0-9a-fA-F]{6}$/.test(colors[k])) {
-      document.documentElement.style.setProperty("--" + k, colors[k]);
+    var v = colors[k];
+    if (v && /^#[0-9a-fA-F]{6}$/.test(v)) {
+      document.documentElement.style.setProperty("--" + k, v);
+      /* a very light accent can't carry text on a white page */
+      document.documentElement.style.setProperty("--" + k + "-text", luminance(v) > 0.72 ? "var(--ink)" : "var(--" + k + ")");
     }
   });
 }
