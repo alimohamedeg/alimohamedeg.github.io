@@ -78,6 +78,7 @@
 
         '<div class="panel">' +
           "<h2>المستخدمين</h2>" +
+          '<p class="stat" id="usersCount">—</p>' +
           '<p class="empty-note" id="usersNote" style="margin-bottom:10px">بيتحمّل…</p>' +
           '<div id="usersList"></div>' +
         "</div>" +
@@ -198,7 +199,9 @@
       S.db.rpc("admin_users").then(function (res) {
         if (res.error) throw res.error;
         var rows = res.data || [];
-        note.textContent = rows.length ? rows.length + " حساب مسجل" : "لسه مفيش حسابات.";
+        var cnt = document.getElementById("usersCount");
+        if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? " حساب" : " حساب");
+        note.textContent = rows.length ? "كل اللي سجلوا في الموقع" : "لسه مفيش حسابات.";
         if (!rows.length) return;
         box.innerHTML = '<div class="admin-list">' + rows.map(function (u) {
           var p = String(u.phone || "");

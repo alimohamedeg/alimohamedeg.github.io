@@ -206,6 +206,23 @@
   }
 
   /* ---------- auth screen ---------- */
+  function renderAuthChoice(note) {
+    app.innerHTML =
+      '<div class="wrap">' +
+        '<section class="hero"><span class="eyebrow">مواد علي</span>' +
+          "<h1>موادك كلها في مكان واحد</h1>" +
+          "<p>سنة ورا سنة: ملفات وشرح لكل مادة. ادخل بحسابك أو اعمل حساب في دقيقة.</p></section>" +
+        (note ? '<p class="msg err" style="display:block">' + esc(note) + "</p>" : "") +
+        '<div class="choice">' +
+          '<a class="btn big" href="#/auth/up">حساب جديد</a>' +
+          '<a class="btn big ghost" href="#/auth/in">تسجيل الدخول</a>' +
+        "</div>" +
+        '<p class="empty-note">رقم الموبايل والباسورد بس. مفيش كود بيتبعت، ومفيش انتظار موافقة.</p>' +
+        '<footer class="foot"><span class="mark">AM</span><div class="line"><span>كلية التجارة</span><span>' + esc(SOURCE_NOTE) + "</span></div></footer>" +
+      "</div>";
+    document.title = "مواد علي — كلية التجارة";
+  }
+
   function renderAuth(mode, note) {
     var isUp = mode === "up";
     app.innerHTML =
@@ -232,7 +249,7 @@
       "</div>";
     document.title = (isUp ? "حساب جديد" : "دخول") + " — مواد علي";
 
-    document.getElementById("tabIn").addEventListener("click", function () { location.hash = "#/auth"; });
+    document.getElementById("tabIn").addEventListener("click", function () { location.hash = "#/auth/in"; });
     document.getElementById("tabUp").addEventListener("click", function () { location.hash = "#/auth/up"; });
 
     var msg = document.getElementById("authMsg");
@@ -301,11 +318,15 @@
     var hash = (location.hash || "#/").replace(/^#/, "");
     var parts = hash.split("/").filter(Boolean);
 
-    if (parts[0] === "auth") return renderAuth(parts[1] === "up" ? "up" : "in");
+    if (parts[0] === "auth") {
+      if (parts[1] === "up") return renderAuth("up");
+      if (parts[1] === "in") return renderAuth("in");
+      return renderAuthChoice();
+    }
 
     if (!S.session) {
       sessionStorage.setItem("am-after-auth", location.hash || "#/");
-      return renderAuth("in", "الموقع ده لطلبة مسجلين. ادخل برقمك أو اعمل حساب جديد في ثانية.");
+      return renderAuthChoice("الموقع ده لطلبة مسجلين. سجل دخولك أو اعمل حساب جديد في ثانية.");
     }
 
     if (parts.length === 0) return renderHome();
@@ -363,7 +384,7 @@
     var adminLink = isAdmin() ? '<div class="lbl">الإدارة</div><a href="#/admin"><span>لوحة التحكم</span></a>' : "";
     var authLink = S.session
       ? '<a href="#" id="signOutLink"><span>خروج</span></a>'
-      : '<a href="#/auth"><span>دخول / حساب جديد</span></a>';
+      : '<a href="#/auth"><span>تسجيل الدخول / حساب جديد</span></a>';
     drawerNav.innerHTML =
       '<a href="#/">الرئيسية</a>' +
       '<div class="lbl">السنوات</div>' + years + adminLink +
@@ -409,7 +430,66 @@
   window.addEventListener("hashchange", function () { route(); window.scrollTo(0, 0); });
   window.addEventListener("scroll", function () { hdr.classList.toggle("scrolled", window.scrollY > 6); }, { passive: true });
 
+
+  /* ---------- splash: AM builds from cubes ---------- */
+  var PIXEL = [
+    "01110000010001",
+    "10001000011011",
+    "11111000010101",
+    "10001000010001",
+    "10001000010001"
+  ];
+  function runSplash() {
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var seen = false;
+    try { seen = sessionStorage.getItem("am-splash") === "1"; } catch (e) {}
+    if (seen) return;
+    try { sessionStorage.setItem("am-splash", "1"); } catch (e) {}
+
+    var el = document.createElement("div");
+    el.className = "splash" + (reduced ? " static" : "");
+    el.setAttribute("role", "presentation");
+    var grid = document.createElement("div");
+    grid.className = "splash-grid";
+    grid.style.gridTemplateColumns = "repeat(" + PIXEL[0].length + ", 1fr)";
+    var cells = [];
+    for (var r = 0; r < PIXEL.length; r++) {
+      for (var c = 0; c < PIXEL[r].length; c++) {
+        var cell = document.createElement("span");
+        if (PIXEL[r].charAt(c) === "1") {
+          cell.className = "cube";
+          var dx = (Math.random() * 2 - 1) * 90;
+          var dy = (Math.random() * 2 - 1) * 90;
+          cell.style.setProperty("--dx", dx.toFixed(0) + "px");
+          cell.style.setProperty("--dy", dy.toFixed(0) + "px");
+          cell.style.animationDelay = (Math.random() * 260).toFixed(0) + "ms";
+          cells.push(cell);
+        } else {
+          cell.className = "blank";
+        }
+        grid.appendChild(cell);
+      }
+    }
+    el.appendChild(grid);
+    document.body.appendChild(el);
+    document.body.classList.add("splash-on");
+
+    var closed = false;
+    function done() {
+      if (closed) return;
+      closed = true;
+      el.classList.add("done");
+      document.body.classList.remove("splash-on");
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
+    }
+    setTimeout(done, reduced ? 260 : 1250);
+    el.addEventListener("click", done);
+    document.addEventListener("keydown", done, { once: true });
+    document.addEventListener("touchstart", done, { once: true, passive: true });
+  }
+
   /* ---------- boot ---------- */
+  runSplash();
   buildDrawer();
   applyTheme(document.documentElement.dataset.theme || "light");
 
