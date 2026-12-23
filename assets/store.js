@@ -61,7 +61,7 @@ function loadData() {
   var jobs = [
     S.db.from("site_settings").select("admin_id,colors").eq("id", 1).maybeSingle(),
     S.db.from("universities").select("id,slug,name,monogram,sort_order").order("sort_order", { ascending: true }),
-    S.db.from("faculties").select("id,university_id,name,sort_order").order("sort_order", { ascending: true }),
+    S.db.from("faculties").select("id,university_id,name,note,sort_order").order("sort_order", { ascending: true }),
     S.db.from("subjects").select("id,faculty_id,year,term,track,name,sort_order").order("sort_order", { ascending: true }),
     S.db.from("term_meta").select("faculty_id,year,term,schedule_year,note,source"),
     S.db.from("materials").select("id,subject_id,tab,title,note,kind,storage_path,url,mime,created_at").order("created_at", { ascending: true })

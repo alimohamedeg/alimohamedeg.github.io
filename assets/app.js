@@ -68,7 +68,8 @@
       var n = facultySubjectCount(f.id);
       return (
         '<a class="row" href="#/f/' + esc(f.id) + '" style="--ac:' + accentFor(j) + '">' +
-          '<span class="dot"></span><span class="t">' + esc(f.name) + "</span>" +
+          '<span class="dot"></span><span class="t">' + esc(f.name) +
+            (f.note ? '<span class="sub-note">' + esc(f.note) + "</span>" : "") + "</span>" +
           (n ? '<span class="n">' + n + " مادة</span>" : '<span class="n">لسه فاضي</span>') +
           ICON.chev +
         "</a>"
@@ -110,6 +111,7 @@
         '<header class="subj-head">' +
           '<span class="kicker" style="--ac:' + accentFor(1) + '"><span class="dot"></span>السنوات</span>' +
           "<h1>" + esc(f.name) + "</h1>" +
+          (f.note ? '<p class="fac-note">' + esc(f.note) + "</p>" : "") +
         "</header>" +
         '<section class="cards">' + cards + "</section>" +
         footerLine(f.name, u ? u.name : SOURCE_NOTE) +
